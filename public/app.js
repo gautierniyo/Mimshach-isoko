@@ -1,0 +1,948 @@
+/* Mimshach Isoko — logique de l'application
+   Une seule page, JavaScript simple, sans étape de build.
+   Toute l'interface est en français simple.
+   L'API est appelée sur la même origine, préfixe /api. */
+
+'use strict';
+
+/* ---------- Constantes ---------- */
+
+// Les 6 catégories de la marketplace.
+const CATEGORIES = [
+  'Location de maisons',
+  'Maisons à vendre',
+  'Parcelles à vendre',
+  'Électroménager',
+  'Habits',
+  'Autres'
+];
+
+// Clé du token d'authentification dans localStorage.
+const TOKEN_KEY = 'mimshach_token';
+// Taille maximale d'une photo avant envoi : 5 Mo.
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+// Largeur maximale d'une photo après redimensionnement.
+const MAX_PHOTO_WIDTH = 1200;
+
+/* ---------- État ---------- */
+
+const state = {
+  user: null,               // { id, name, phone, is_admin } ou null
+  token: localStorage.getItem(TOKEN_KEY) || null,
+  mustChangePassword: false,
+  settings: null,           // { listing_fee_fbu, listing_duration_days, platform_phone }
+  currentView: 'home',
+  detailListingId: null,
+  pendingDeclareId: null    // annonce pour laquelle ouvrir le formulaire de paiement
+};
+
+// Photos choisies dans le formulaire de vente (tableau de { mime, data }).
+let sellPhotos = [];
+// Capture d'écran choisie dans un formulaire de déclaration de paiement.
+let declareScreenshot = null;
+
+/* ---------- Petits utilitaires ---------- */
+
+// Échappe le HTML pour afficher du texte saisi par les utilisateurs sans danger.
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+// Normalise un numéro de téléphone côté client : enlève espaces, tirets,
+// parenthèses et le préfixe +257. Le résultat est le numéro à 8 chiffres.
+function normalizePhone(phone) {
+  let d = String(phone || '').replace(/[\s\-()]/g, '');
+  if (d.charAt(0) === '+') d = d.slice(1);
+  if (d.indexOf('257') === 0 && d.length === 11) d = d.slice(3);
+  return d;
+}
+
+// Affiche un numéro à 8 chiffres au format « 67 304 753 » (2-3-3).
+function formatPhoneDisplay(phone) {
+  const d = normalizePhone(phone);
+  if (d.length === 8) return d.slice(0, 2) + ' ' + d.slice(2, 5) + ' ' + d.slice(5);
+  return String(phone || '');
+}
+
+// Numéro international (sans +) pour WhatsApp : 8 chiffres -> préfixe 257.
+function phoneForWhatsApp(phone) {
+  const d = normalizePhone(phone);
+  if (d.length === 8) return '257' + d;
+  return d;
+}
+
+// Formate un prix : groupes de 3 chiffres séparés par des espaces, ex. 60 000 000 FBu.
+function formatPrice(price) {
+  const n = Number(price);
+  if (!isFinite(n)) return String(price || '');
+  return String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FBu';
+}
+
+// Construit l'URL data: d'une photo renvoyée par l'API ({ mime, data } base64).
+function photoSrc(photo) {
+  return 'data:' + photo.mime + ';base64,' + photo.data;
+}
+
+/* ---------- Appels API ---------- */
+
+// Appel générique. Lance une Error avec le message français renvoyé par l'API.
+async function api(path, options) {
+  options = options || {};
+  const headers = { 'Content-Type': 'application/json' };
+  if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  let res;
+  try {
+    res = await fetch('/api' + path, {
+      method: options.method || 'GET',
+      headers: headers,
+      body: options.body ? JSON.stringify(options.body) : undefined
+    });
+  } catch (e) {
+    throw new Error('Pas de connexion au serveur. Vérifie ta connexion et réessaie.');
+  }
+  let data = {};
+  try { data = await res.json(); } catch (e) { /* réponse vide ou invalide */ }
+  if (!data.ok) {
+    throw new Error(data.error || 'Une erreur est arrivée. Réessayez.');
+  }
+  return data;
+}
+
+function setToken(token) {
+  state.token = token;
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+/* ---------- Messages à l'écran ---------- */
+
+const flashEl = document.getElementById('flash');
+let flashTimer = null;
+
+function showFlash(message, type) {
+  flashEl.textContent = message;
+  flashEl.className = 'flash ' + (type === 'success' ? 'success' : 'error');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (flashTimer) clearTimeout(flashTimer);
+  flashTimer = setTimeout(function () { flashEl.classList.add('hidden'); }, 8000);
+}
+
+function hideFlash() {
+  flashEl.classList.add('hidden');
+}
+
+/* ---------- Visionneuse photo (en grand) ---------- */
+
+const lightboxEl = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+
+function openLightbox(src) {
+  lightboxImg.src = src;
+  lightboxEl.classList.remove('hidden');
+}
+function closeLightbox() {
+  lightboxEl.classList.add('hidden');
+  lightboxImg.src = '';
+}
+document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+lightboxEl.addEventListener('click', function (e) {
+  if (e.target === lightboxEl) closeLightbox();
+});
+
+/* ---------- Navigation par onglets (sans rechargement) ---------- */
+
+const VIEWS = ['home', 'detail', 'sell', 'my-listings', 'account', 'admin'];
+
+function showView(name) {
+  // Si un changement de mot de passe est imposé, tout mène au compte.
+  if (state.mustChangePassword && name !== 'account') {
+    name = 'account';
+    showFlash('Choisis d\u2019abord ton nouveau mot de passe.', 'error');
+  }
+  state.currentView = name;
+  VIEWS.forEach(function (v) {
+    document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
+  });
+  document.querySelectorAll('.nav-btn').forEach(function (btn) {
+    btn.classList.toggle('active', btn.dataset.view === name);
+  });
+  hideFlash();
+  window.scrollTo({ top: 0 });
+  if (name === 'home') loadListings();
+  if (name === 'sell') renderSellView();
+  if (name === 'my-listings') loadMyListings();
+  if (name === 'account') renderAccountView();
+  if (name === 'admin') loadAdmin();
+}
+
+document.querySelectorAll('.nav-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () { showView(btn.dataset.view); });
+});
+document.getElementById('brand-home').addEventListener('click', function (e) {
+  e.preventDefault();
+  showView('home');
+});
+document.querySelectorAll('[data-goto]').forEach(function (btn) {
+  btn.addEventListener('click', function () { showView(btn.dataset.goto); });
+});
+document.getElementById('detail-back').addEventListener('click', function () {
+  showView('home');
+});
+
+/* ---------- Réglages (frais, durée, numéro) ---------- */
+
+async function loadSettings() {
+  if (state.settings) return state.settings;
+  const data = await api('/api/settings');
+  state.settings = {
+    listing_fee_fbu: data.listing_fee_fbu,
+    listing_duration_days: data.listing_duration_days,
+    platform_phone: data.platform_phone
+  };
+  return state.settings;
+}
+
+/* ---------- VUE ACCUEIL ---------- */
+
+const listingsGrid = document.getElementById('listings-grid');
+const listingsEmpty = document.getElementById('listings-empty');
+const listingsLoading = document.getElementById('listings-loading');
+const filterCity = document.getElementById('filter-city');
+const filterCategory = document.getElementById('filter-category');
+
+// Remplit la liste des catégories (une seule fois).
+CATEGORIES.forEach(function (cat) {
+  const opt = document.createElement('option');
+  opt.value = cat;
+  opt.textContent = cat;
+  filterCategory.appendChild(opt);
+});
+
+document.getElementById('search-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  loadListings();
+});
+
+async function loadListings() {
+  listingsLoading.classList.remove('hidden');
+  listingsEmpty.classList.add('hidden');
+  listingsGrid.innerHTML = '';
+  const params = new URLSearchParams();
+  const q = document.getElementById('search-q').value.trim();
+  if (q) params.set('q', q);
+  if (filterCity.value) params.set('city', filterCity.value);
+  if (filterCategory.value) params.set('category', filterCategory.value);
+  try {
+    const data = await api('/api/listings?' + params.toString());
+    listingsLoading.classList.add('hidden');
+    // Villes proposées par l'API.
+    const previousCity = filterCity.value;
+    filterCity.innerHTML = '<option value="">Toutes les villes</option>';
+    (data.cities || []).forEach(function (city) {
+      const opt = document.createElement('option');
+      opt.value = city;
+      opt.textContent = city;
+      filterCity.appendChild(opt);
+    });
+    if (previousCity && (data.cities || []).indexOf(previousCity) !== -1) {
+      filterCity.value = previousCity;
+    }
+    renderListings(data.listings || []);
+  } catch (err) {
+    listingsLoading.classList.add('hidden');
+    showFlash(err.message, 'error');
+  }
+}
+
+function renderListings(listings) {
+  listingsGrid.innerHTML = '';
+  if (!listings.length) {
+    listingsEmpty.classList.remove('hidden');
+    return;
+  }
+  listingsEmpty.classList.add('hidden');
+  listings.forEach(function (l) {
+    const card = document.createElement('article');
+    card.className = 'card';
+    let photoHtml;
+    if (l.photos && l.photos.length) {
+      photoHtml = '<img class="card-photo" src="' + photoSrc(l.photos[0]) + '" alt="">';
+    } else {
+      photoHtml = '<div class="card-photo-placeholder"><img src="logo.jpg" alt="Mimshach Isoko"></div>';
+    }
+    card.innerHTML = photoHtml +
+      '<div class="card-body">' +
+        '<h2 class="card-title">' + esc(l.title) + '</h2>' +
+        '<p class="card-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
+        '<p class="card-meta">' + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
+      '</div>';
+    card.addEventListener('click', function () { showDetail(l.id); });
+    listingsGrid.appendChild(card);
+  });
+}
+
+/* ---------- VUE DÉTAIL ---------- */
+
+async function showDetail(id) {
+  state.detailListingId = id;
+  showView('detail');
+  const content = document.getElementById('detail-content');
+  content.innerHTML = '<p class="loading">Chargement de l\u2019annonce…</p>';
+  try {
+    const data = await api('/api/listings/' + encodeURIComponent(id));
+    renderDetail(data.listing);
+  } catch (err) {
+    content.innerHTML = '<p class="empty">Annonce introuvable.</p>';
+    showFlash(err.message, 'error');
+  }
+}
+
+function renderDetail(l) {
+  const content = document.getElementById('detail-content');
+  const phone = l.phone || '';
+  const waNumber = phoneForWhatsApp(phone);
+  const telNumber = '+257' + normalizePhone(phone);
+  let photosHtml = '';
+  if (l.photos && l.photos.length) {
+    photosHtml = '<div class="detail-photos"><img class="detail-photo" id="detail-main-photo" src="' +
+      photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '"></div>';
+    if (l.photos.length > 1) {
+      photosHtml += '<div class="detail-thumbs">' + l.photos.map(function (p, i) {
+        return '<img src="' + photoSrc(p) + '" alt="Photo ' + (i + 1) + '" data-src="' + photoSrc(p) + '">';
+      }).join('') + '</div>';
+    }
+  } else {
+    photosHtml = '<div class="detail-photos"><img class="detail-photo" src="logo.jpg" alt="Mimshach Isoko"></div>';
+  }
+  content.innerHTML =
+    photosHtml +
+    '<div class="detail-info">' +
+      '<h1>' + esc(l.title) + '</h1>' +
+      '<p class="card-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
+      '<p><strong>Catégorie :</strong> ' + esc(l.category || '') + '</p>' +
+      '<p><strong>Ville :</strong> ' + esc(l.city || '') + '</p>' +
+      (l.address ? '<p><strong>Adresse / quartier :</strong> ' + esc(l.address) + '</p>' : '') +
+      '<p>' + esc(l.description || '').replace(/\n/g, '<br>') + '</p>' +
+      '<p><strong>Téléphone du vendeur :</strong> ' + esc(formatPhoneDisplay(phone)) + '</p>' +
+    '</div>' +
+    '<div class="detail-actions">' +
+      '<a class="btn btn-primary" href="tel:' + esc(telNumber) + '">Appeler</a>' +
+      '<a class="btn btn-secondary" href="https://wa.me/' + esc(waNumber) + '" target="_blank" rel="noopener">WhatsApp</a>' +
+    '</div>';
+  // Photo principale cliquable en grand, miniatures pour changer de photo.
+  const mainPhoto = document.getElementById('detail-main-photo');
+  if (mainPhoto) mainPhoto.addEventListener('click', function () { openLightbox(mainPhoto.src); });
+  content.querySelectorAll('.detail-thumbs img').forEach(function (thumb) {
+    thumb.addEventListener('click', function () {
+      if (mainPhoto) mainPhoto.src = thumb.dataset.src;
+    });
+  });
+}
+
+/* ---------- Photos : redimensionnement côté client ---------- */
+
+// Lit un fichier image, le réduit (max 1200 px de large, JPEG qualité 0.8)
+// et renvoie { mime, data } avec data en base64 sans préfixe data:.
+// Refuse les fichiers de plus de 5 Mo.
+function processPhotoFile(file) {
+  return new Promise(function (resolve, reject) {
+    if (file.size > MAX_PHOTO_BYTES) {
+      reject(new Error('La photo « ' + file.name + ' » fait plus de 5 Mo. Choisis une photo plus petite.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = function () { reject(new Error('Impossible de lire la photo « ' + file.name + ' ».')); };
+    reader.onload = function () {
+      const img = new Image();
+      img.onerror = function () { reject(new Error('La photo « ' + file.name + ' » n\u2019est pas une image lisible.')); };
+      img.onload = function () {
+        let width = img.naturalWidth;
+        let height = img.naturalHeight;
+        if (width > MAX_PHOTO_WIDTH) {
+          height = Math.round(height * MAX_PHOTO_WIDTH / width);
+          width = MAX_PHOTO_WIDTH;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        resolve({ mime: 'image/jpeg', data: dataUrl.split(',')[1] });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ---------- VUE VENDRE ---------- */
+
+// Remplit la liste des catégories du formulaire (une seule fois).
+const sellCategory = document.getElementById('sell-category');
+CATEGORIES.forEach(function (cat) {
+  const opt = document.createElement('option');
+  opt.value = cat;
+  opt.textContent = cat;
+  sellCategory.appendChild(opt);
+});
+
+function renderSellView() {
+  const loggedIn = !!state.user;
+  document.getElementById('sell-login-required').classList.toggle('hidden', loggedIn);
+  document.getElementById('sell-content').classList.toggle('hidden', !loggedIn);
+  if (loggedIn) {
+    // Pré-remplit le téléphone avec le numéro du compte.
+    const phoneInput = document.getElementById('sell-phone');
+    if (!phoneInput.value) phoneInput.value = formatPhoneDisplay(state.user.phone);
+  }
+}
+
+document.getElementById('sell-photos').addEventListener('change', async function (e) {
+  const files = Array.prototype.slice.call(e.target.files || []);
+  const preview = document.getElementById('sell-photos-preview');
+  for (const file of files) {
+    if (sellPhotos.length >= 5) {
+      showFlash('Tu peux ajouter 5 photos au maximum.', 'error');
+      break;
+    }
+    try {
+      const photo = await processPhotoFile(file);
+      sellPhotos.push(photo);
+      const img = document.createElement('img');
+      img.src = photoSrc(photo);
+      img.alt = 'Aperçu';
+      preview.appendChild(img);
+    } catch (err) {
+      showFlash(err.message, 'error');
+    }
+  }
+  // Permet de choisir à nouveau le même fichier.
+  e.target.value = '';
+});
+
+document.getElementById('sell-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const body = {
+    title: document.getElementById('sell-title').value.trim(),
+    category: sellCategory.value,
+    description: document.getElementById('sell-description').value.trim(),
+    price_fbu: Number(document.getElementById('sell-price').value),
+    city: document.getElementById('sell-city').value.trim(),
+    address: document.getElementById('sell-address').value.trim(),
+    phone: normalizePhone(document.getElementById('sell-phone').value),
+    photos: sellPhotos
+  };
+  try {
+    const data = await api('/api/listings', { method: 'POST', body: body });
+    const listing = data.listing;
+    const settings = await loadSettings();
+    // Affiche le code, le montant et le numéro, avec les 2 étapes suivantes.
+    document.getElementById('sell-form').classList.add('hidden');
+    const box = document.getElementById('sell-payment-info');
+    box.classList.remove('hidden');
+    document.getElementById('pay-code').textContent = listing.code;
+    document.getElementById('pay-amount').textContent = formatPrice(settings.listing_fee_fbu);
+    document.getElementById('pay-phone').textContent = formatPhoneDisplay(settings.platform_phone);
+    document.getElementById('pay-step-1').textContent =
+      'Paye ' + formatPrice(settings.listing_fee_fbu) + ' par Lumicash ou EcoCash au ' +
+      formatPhoneDisplay(settings.platform_phone) + ', avec le code ' + listing.code + ' en référence.';
+    state.pendingDeclareId = listing.id;
+    showFlash('Annonce créée. Il reste le paiement de ' + formatPrice(settings.listing_fee_fbu) + '.', 'success');
+  } catch (err) {
+    showFlash(err.message, 'error');
+  }
+});
+
+document.getElementById('pay-declare-btn').addEventListener('click', function () {
+  showView('my-listings');
+});
+document.getElementById('pay-my-listings-btn').addEventListener('click', function () {
+  showView('my-listings');
+});
+
+/* ---------- Statut d'une annonce ---------- */
+
+// L'API ne renvoie pas de champ « statut » : on le déduit des champs connus.
+// - publiée et non expirée -> En ligne
+// - publiée et expirée -> Expirée
+// - référence de transaction déclarée -> Paiement déclaré — en vérification
+// - sinon -> En attente de paiement
+function listingStatus(l) {
+  if (l.status) {
+    // Si le serveur renvoie un jour un statut explicite, on l'utilise tel quel.
+    return l.status;
+  }
+  const now = Date.now();
+  const expires = l.expires_at ? new Date(l.expires_at).getTime() : NaN;
+  if (l.published_at) {
+    return (!isNaN(expires) && expires < now) ? 'expired' : 'live';
+  }
+  if (l.transaction_ref || l.payment_declared) return 'declared';
+  if (!isNaN(expires) && expires < now) return 'expired';
+  return 'pending';
+}
+
+const STATUS_LABELS = {
+  pending: 'En attente de paiement',
+  declared: 'Paiement déclaré — en vérification',
+  live: 'En ligne',
+  expired: 'Expirée'
+};
+const STATUS_BADGES = {
+  pending: 'badge-pending',
+  declared: 'badge-declared',
+  live: 'badge-live',
+  expired: 'badge-expired'
+};
+
+/* ---------- VUE MES ANNONCES ---------- */
+
+async function loadMyListings() {
+  const loggedIn = !!state.user;
+  document.getElementById('my-login-required').classList.toggle('hidden', loggedIn);
+  document.getElementById('my-listings-content').classList.toggle('hidden', !loggedIn);
+  if (!loggedIn) return;
+  const listEl = document.getElementById('my-listings-list');
+  const emptyEl = document.getElementById('my-listings-empty');
+  listEl.innerHTML = '<p class="loading">Chargement de tes annonces…</p>';
+  emptyEl.classList.add('hidden');
+  try {
+    const data = await api('/api/my-listings');
+    const listings = data.listings || [];
+    listEl.innerHTML = '';
+    if (!listings.length) {
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    const settings = await loadSettings().catch(function () { return null; });
+    listings.forEach(function (l) {
+      listEl.appendChild(buildMyListingItem(l, settings));
+    });
+    // Si on arrive depuis la création d'une annonce, ouvre le formulaire de paiement.
+    if (state.pendingDeclareId) {
+      const btn = listEl.querySelector('[data-declare="' + state.pendingDeclareId + '"]');
+      if (btn) btn.click();
+      state.pendingDeclareId = null;
+    }
+  } catch (err) {
+    listEl.innerHTML = '';
+    showFlash(err.message, 'error');
+  }
+}
+
+function buildMyListingItem(l, settings) {
+  const status = listingStatus(l);
+  const item = document.createElement('div');
+  item.className = 'my-item';
+  let html = '<h3>' + esc(l.title) + '</h3>' +
+    '<p><span class="badge ' + STATUS_BADGES[status] + '">' + esc(STATUS_LABELS[status]) + '</span></p>' +
+    '<p><strong>' + esc(formatPrice(l.price_fbu)) + '</strong> • ' + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
+    '<p>Code de l\u2019annonce : <span class="code">' + esc(l.code || '') + '</span></p>';
+  if (l.expires_at) {
+    html += '<p>Expire le ' + esc(new Date(l.expires_at).toLocaleDateString('fr-FR')) + '</p>';
+  }
+  // Formulaire de déclaration de paiement pour une annonce en attente.
+  if (status === 'pending' && settings) {
+    html += '<div class="declare-form">' +
+      '<p>Pour publier cette annonce, paye ' + esc(formatPrice(settings.listing_fee_fbu)) +
+      ' par Lumicash ou EcoCash au ' + esc(formatPhoneDisplay(settings.platform_phone)) +
+      ', avec le code ' + esc(l.code || '') + ' en référence.</p>' +
+      '<form class="form declare-payment-form" data-listing="' + esc(l.id) + '">' +
+        '<label>Référence de transaction *<input type="text" name="transaction_ref" required maxlength="120" placeholder="Le code reçu par SMS après le paiement"></label>' +
+        '<label>Capture d\u2019écran du paiement (facultative)<input type="file" name="screenshot" accept="image/*"></label>' +
+        '<button type="submit" class="btn btn-primary">Déclarer mon paiement</button>' +
+      '</form></div>';
+  }
+  if (status === 'declared') {
+    html += '<p>Référence déclarée : <strong>' + esc(l.transaction_ref || '') + '</strong></p>';
+  }
+  html += '<div class="item-actions">' +
+    '<button class="btn btn-secondary btn-small" data-view-listing="' + esc(l.id) + '">Voir l\u2019annonce</button>' +
+    '<button class="btn btn-danger btn-small" data-delete-listing="' + esc(l.id) + '">Supprimer</button>' +
+  '</div>';
+  item.innerHTML = html;
+
+  item.querySelectorAll('[data-view-listing]').forEach(function (btn) {
+    btn.addEventListener('click', function () { showDetail(btn.dataset.viewListing); });
+  });
+  item.querySelectorAll('[data-delete-listing]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      if (!window.confirm('Supprimer définitivement cette annonce ?')) return;
+      try {
+        await api('/api/listings/' + encodeURIComponent(btn.dataset.deleteListing), { method: 'DELETE' });
+        showFlash('Annonce supprimée.', 'success');
+        loadMyListings();
+      } catch (err) {
+        showFlash(err.message, 'error');
+      }
+    });
+  });
+  const declareForm = item.querySelector('.declare-payment-form');
+  if (declareForm) {
+    declareForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const ref = declareForm.transaction_ref.value.trim();
+      const fileInput = declareForm.screenshot;
+      const body = { transaction_ref: ref };
+      try {
+        if (fileInput.files && fileInput.files[0]) {
+          body.screenshot = await processPhotoFile(fileInput.files[0]);
+        }
+        await api('/api/listings/' + encodeURIComponent(l.id) + '/declare-payment', {
+          method: 'POST', body: body
+        });
+        showFlash('Paiement déclaré. L\u2019admin va le vérifier.', 'success');
+        loadMyListings();
+      } catch (err) {
+        showFlash(err.message, 'error');
+      }
+    });
+  }
+  return item;
+}
+
+/* ---------- VUE COMPTE ---------- */
+
+function renderAccountView() {
+  const loggedIn = !!state.user;
+  document.getElementById('force-password').classList.toggle('hidden', !state.mustChangePassword);
+  document.getElementById('account-guest').classList.toggle('hidden', loggedIn || state.mustChangePassword);
+  document.getElementById('account-user').classList.toggle('hidden', !loggedIn || state.mustChangePassword);
+  if (loggedIn && !state.mustChangePassword) {
+    document.getElementById('account-name').textContent = state.user.name;
+    document.getElementById('account-phone').textContent = formatPhoneDisplay(state.user.phone);
+    document.getElementById('account-admin-badge').classList.toggle('hidden', !state.user.is_admin);
+  }
+  updateAdminNav();
+}
+
+function updateAdminNav() {
+  document.getElementById('nav-admin').classList.toggle('hidden', !(state.user && state.user.is_admin));
+}
+
+// Connexion
+document.getElementById('login-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const phone = normalizePhone(document.getElementById('login-phone').value);
+  const password = document.getElementById('login-password').value;
+  try {
+    const data = await api('/api/login', { method: 'POST', body: { phone: phone, password: password } });
+    setToken(data.token);
+    state.user = data.user;
+    state.mustChangePassword = !!data.must_change_password;
+    showFlash(state.mustChangePassword ? 'Connecté. Choisis un nouveau mot de passe.' : 'Bienvenue, ' + data.user.name + ' !', 'success');
+    showView('account');
+  } catch (err) {
+    showFlash(err.message, 'error');
+  }
+});
+
+// Création de compte
+document.getElementById('register-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const body = {
+    name: document.getElementById('register-name').value.trim(),
+    phone: normalizePhone(document.getElementById('register-phone').value),
+    password: document.getElementById('register-password').value
+  };
+  try {
+    const data = await api('/api/register', { method: 'POST', body: body });
+    setToken(data.token);
+    state.user = data.user;
+    state.mustChangePassword = false;
+    showFlash('Compte créé. Bienvenue, ' + data.user.name + ' !', 'success');
+    showView('home');
+  } catch (err) {
+    showFlash(err.message, 'error');
+  }
+});
+
+// Mot de passe oublié
+document.getElementById('forgot-link').addEventListener('click', function () {
+  document.getElementById('forgot-form').classList.remove('hidden');
+  document.getElementById('forgot-done').classList.add('hidden');
+});
+document.getElementById('forgot-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const phone = normalizePhone(document.getElementById('forgot-phone').value);
+  try {
+    await api('/api/request-password-reset', { method: 'POST', body: { phone: phone } });
+    document.getElementById('forgot-done').classList.remove('hidden');
+  } catch (err) {
+    showFlash(err.message, 'error');
+  }
+});
+
+// Changement de mot de passe forcé (première connexion avec un temporaire)
+document.getElementById('force-password-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const current = document.getElementById('force-current').value;
+  const next = document.getElementById('force-new').value;
+  try {
+    await api('/api/change-password', {
+      method: 'POST', body: { current_password: current, new_password: next }
+    });
+    state.mustChangePassword = false;
+    showFlash('Nouveau mot de passe enregistré.', 'success');
+    renderAccountView();
+  } catch (err) {
+    showFlash(err.message, 'error');
+  }
+});
+
+// Changement de mot de passe normal
+document.getElementById('change-password-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const current = document.getElementById('change-current').value;
+  const next = document.getElementById('change-new').value;
+  try {
+    await api('/api/change-password', {
+      method: 'POST', body: { current_password: current, new_password: next }
+    });
+    e.target.reset();
+    showFlash('Mot de passe changé.', 'success');
+  } catch (err) {
+    showFlash(err.message, 'error');
+  }
+});
+
+// Déconnexion
+document.getElementById('logout-btn').addEventListener('click', async function () {
+  try { await api('/api/logout', { method: 'POST' }); } catch (e) { /* même déconnecté côté serveur, on nettoie */ }
+  setToken(null);
+  state.user = null;
+  state.mustChangePassword = false;
+  sellPhotos = [];
+  document.getElementById('sell-photos-preview').innerHTML = '';
+  document.getElementById('sell-form').reset();
+  document.getElementById('sell-form').classList.remove('hidden');
+  document.getElementById('sell-payment-info').classList.add('hidden');
+  showFlash('Tu es déconnecté(e).', 'success');
+  showView('home');
+});
+
+/* ---------- VUE ADMIN ---------- */
+
+async function loadAdmin() {
+  if (!state.user || !state.user.is_admin) {
+    showFlash('Cette page est réservée à l\u2019administrateur.', 'error');
+    showView('home');
+    return;
+  }
+  // Réglages
+  try {
+    const settings = await loadSettings();
+    document.getElementById('settings-fee').value = settings.listing_fee_fbu;
+    document.getElementById('settings-duration').value = settings.listing_duration_days;
+    document.getElementById('settings-phone').value = formatPhoneDisplay(settings.platform_phone);
+  } catch (err) {
+    showFlash(err.message, 'error');
+  }
+  loadAdminPayments();
+  loadAdminResets();
+  loadAdminListings();
+}
+
+document.getElementById('admin-settings-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const body = {
+    listing_fee_fbu: Number(document.getElementById('settings-fee').value),
+    listing_duration_days: Number(document.getElementById('settings-duration').value),
+    platform_phone: normalizePhone(document.getElementById('settings-phone').value)
+  };
+  try {
+    await api('/api/admin/settings', { method: 'PUT', body: body });
+    state.settings = body;
+    showFlash('Réglages enregistrés.', 'success');
+  } catch (err) {
+    showFlash(err.message, 'error');
+  }
+});
+
+// (b) Paiements à vérifier
+async function loadAdminPayments() {
+  const listEl = document.getElementById('admin-payments-list');
+  const emptyEl = document.getElementById('admin-payments-empty');
+  listEl.innerHTML = '<p class="loading">Chargement…</p>';
+  emptyEl.classList.add('hidden');
+  try {
+    const data = await api('/api/admin/payments');
+    const items = data.listings || data.payments || [];
+    listEl.innerHTML = '';
+    if (!items.length) {
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    items.forEach(function (l) {
+      const item = document.createElement('div');
+      item.className = 'admin-item';
+      const sellerName = l.seller_name || (l.seller && l.seller.name) || '';
+      const sellerPhone = l.seller_phone || (l.seller && l.seller.phone) || l.phone || '';
+      let html = '<h3>' + esc(l.title) + '</h3>' +
+        '<p><strong>' + esc(formatPrice(l.price_fbu)) + '</strong> • ' + esc(l.city || '') + '</p>' +
+        '<p>Vendeur : ' + esc(sellerName) + ' — ' + esc(formatPhoneDisplay(sellerPhone)) + '</p>' +
+        '<p>Référence déclarée : <strong>' + esc(l.transaction_ref || '') + '</strong></p>';
+      const shot = l.screenshot || (l.payment_screenshot) || null;
+      if (shot) {
+        html += '<p><img class="screenshot" src="' + photoSrc(shot) + '" alt="Capture du paiement"></p>';
+      }
+      html += '<div class="item-actions">' +
+        '<button class="btn btn-primary btn-small" data-verify="' + esc(l.id) + '">Paiement reçu — publier</button>' +
+        '<button class="btn btn-danger btn-small" data-reject="' + esc(l.id) + '">Refuser</button>' +
+      '</div>';
+      item.innerHTML = html;
+      item.querySelectorAll('.screenshot').forEach(function (img) {
+        img.addEventListener('click', function () { openLightbox(img.src); });
+      });
+      item.querySelectorAll('[data-verify]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          try {
+            await api('/api/admin/payments/' + encodeURIComponent(btn.dataset.verify) + '/verify', { method: 'POST' });
+            showFlash('Annonce publiée.', 'success');
+            loadAdminPayments();
+            loadAdminListings();
+          } catch (err) { showFlash(err.message, 'error'); }
+        });
+      });
+      item.querySelectorAll('[data-reject]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          if (!window.confirm('Refuser ce paiement ? L\u2019annonce restera en attente de paiement.')) return;
+          try {
+            await api('/api/admin/payments/' + encodeURIComponent(btn.dataset.reject) + '/reject', { method: 'POST' });
+            showFlash('Paiement refusé.', 'success');
+            loadAdminPayments();
+            loadAdminListings();
+          } catch (err) { showFlash(err.message, 'error'); }
+        });
+      });
+      listEl.appendChild(item);
+    });
+  } catch (err) {
+    listEl.innerHTML = '';
+    showFlash(err.message, 'error');
+  }
+}
+
+// (c) Demandes de réinitialisation de mot de passe
+async function loadAdminResets() {
+  const listEl = document.getElementById('admin-resets-list');
+  const emptyEl = document.getElementById('admin-resets-empty');
+  listEl.innerHTML = '<p class="loading">Chargement…</p>';
+  emptyEl.classList.add('hidden');
+  try {
+    const data = await api('/api/admin/reset-requests');
+    const items = data.requests || [];
+    listEl.innerHTML = '';
+    if (!items.length) {
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    items.forEach(function (r) {
+      const item = document.createElement('div');
+      item.className = 'admin-item';
+      item.innerHTML = '<p><strong>' + esc(r.name || r.user_name || '') + '</strong> — ' +
+        esc(formatPhoneDisplay(r.phone || '')) + '</p>' +
+        '<div class="item-actions">' +
+          '<button class="btn btn-primary btn-small" data-approve="' + esc(r.id) + '">Approuver</button>' +
+          '<button class="btn btn-secondary btn-small" data-ignore="' + esc(r.id) + '">Ignorer</button>' +
+        '</div>' +
+        '<p class="temp-password-box hidden">Mot de passe temporaire à communiquer par téléphone :<br>' +
+        '<span class="temp-password"></span></p>';
+      item.querySelector('[data-approve]').addEventListener('click', async function () {
+        try {
+          const res = await api('/api/admin/reset-requests/' + encodeURIComponent(r.id) + '/approve', { method: 'POST' });
+          const box = item.querySelector('.temp-password-box');
+          box.querySelector('.temp-password').textContent = res.temp_password;
+          box.classList.remove('hidden');
+          item.querySelector('.item-actions').remove();
+          showFlash('Demande approuvée. Communique le mot de passe temporaire par téléphone.', 'success');
+        } catch (err) { showFlash(err.message, 'error'); }
+      });
+      item.querySelector('[data-ignore]').addEventListener('click', async function () {
+        try {
+          await api('/api/admin/reset-requests/' + encodeURIComponent(r.id) + '/ignore', { method: 'POST' });
+          showFlash('Demande ignorée.', 'success');
+          loadAdminResets();
+        } catch (err) { showFlash(err.message, 'error'); }
+      });
+      listEl.appendChild(item);
+    });
+  } catch (err) {
+    listEl.innerHTML = '';
+    showFlash(err.message, 'error');
+  }
+}
+
+// (d) Toutes les annonces
+async function loadAdminListings() {
+  const listEl = document.getElementById('admin-listings-list');
+  const emptyEl = document.getElementById('admin-listings-empty');
+  listEl.innerHTML = '<p class="loading">Chargement…</p>';
+  emptyEl.classList.add('hidden');
+  try {
+    const data = await api('/api/admin/listings');
+    const listings = data.listings || [];
+    listEl.innerHTML = '';
+    if (!listings.length) {
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    listings.forEach(function (l) {
+      const status = listingStatus(l);
+      const item = document.createElement('div');
+      item.className = 'my-item';
+      const sellerName = l.seller_name || (l.seller && l.seller.name) || '';
+      item.innerHTML = '<h3>' + esc(l.title) + '</h3>' +
+        '<p><span class="badge ' + STATUS_BADGES[status] + '">' + esc(STATUS_LABELS[status]) + '</span></p>' +
+        '<p><strong>' + esc(formatPrice(l.price_fbu)) + '</strong> • ' + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
+        (sellerName ? '<p>Vendeur : ' + esc(sellerName) + '</p>' : '') +
+        '<p>Code : <span class="code">' + esc(l.code || '') + '</span></p>' +
+        '<div class="item-actions">' +
+          '<button class="btn btn-secondary btn-small" data-view-listing="' + esc(l.id) + '">Voir l\u2019annonce</button>' +
+          '<button class="btn btn-danger btn-small" data-delete-admin="' + esc(l.id) + '">Supprimer</button>' +
+        '</div>';
+      item.querySelector('[data-view-listing]').addEventListener('click', function () { showDetail(l.id); });
+      item.querySelector('[data-delete-admin]').addEventListener('click', async function () {
+        if (!window.confirm('Supprimer définitivement cette annonce ?')) return;
+        try {
+          await api('/api/admin/listings/' + encodeURIComponent(l.id), { method: 'DELETE' });
+          showFlash('Annonce supprimée.', 'success');
+          loadAdminListings();
+          loadAdminPayments();
+        } catch (err) { showFlash(err.message, 'error'); }
+      });
+      listEl.appendChild(item);
+    });
+  } catch (err) {
+    listEl.innerHTML = '';
+    showFlash(err.message, 'error');
+  }
+}
+
+/* ---------- Démarrage ---------- */
+
+async function init() {
+  // Restaure la session si un token est enregistré.
+  if (state.token) {
+    try {
+      const data = await api('/api/me');
+      state.user = data.user;
+      state.mustChangePassword = !!data.must_change_password;
+    } catch (e) {
+      // Token invalide ou expiré : on repart déconnecté.
+      setToken(null);
+      state.user = null;
+      state.mustChangePassword = false;
+    }
+  }
+  updateAdminNav();
+  if (state.mustChangePassword) {
+    showView('account');
+  } else {
+    showView('home');
+  }
+}
+
+init();
