@@ -1,0 +1,1 @@
+{"dependencies":{"bcryptjs":"^2.4.3","express":"^4.21.2","pg":"^8.13.1"},"description":"Mimshach Isoko — marketplace généraliste pour tout le Burundi. Le vendeur paie 10 000 FBu par annonce (30 jours), l'acheteur ne paie rien.","engines":{"node":">=20"},"main":"server.js","name":"mimshach-isoko","scripts":{"start":"node server.js"},"version":"1.0.0"}
