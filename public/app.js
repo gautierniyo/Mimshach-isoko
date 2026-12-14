@@ -464,23 +464,20 @@ document.getElementById('pay-my-listings-btn').addEventListener('click', functio
 
 /* ---------- Statut d'une annonce ---------- */
 
-// L'API ne renvoie pas de champ « statut » : on le déduit des champs connus.
-// - publiée et non expirée -> En ligne
-// - publiée et expirée -> Expirée
-// - référence de transaction déclarée -> Paiement déclaré — en vérification
-// - sinon -> En attente de paiement
+// Le serveur renvoie un statut explicite : pending_payment, payment_declared
+// ou published. On le traduit vers les clés utilisées par l'interface :
+// pending, declared, live, expired.
 function listingStatus(l) {
-  if (l.status) {
-    // Si le serveur renvoie un jour un statut explicite, on l'utilise tel quel.
-    return l.status;
-  }
   const now = Date.now();
   const expires = l.expires_at ? new Date(l.expires_at).getTime() : NaN;
-  if (l.published_at) {
-    return (!isNaN(expires) && expires < now) ? 'expired' : 'live';
-  }
+  const expired = !isNaN(expires) && expires < now;
+  if (l.status === 'published') return expired ? 'expired' : 'live';
+  if (l.status === 'payment_declared') return 'declared';
+  if (l.status === 'pending_payment') return 'pending';
+  // Repli si l'API ne renvoie pas de statut : on le déduit des champs connus.
+  if (l.published_at) return expired ? 'expired' : 'live';
   if (l.transaction_ref || l.payment_declared) return 'declared';
-  if (!isNaN(expires) && expires < now) return 'expired';
+  if (expired) return 'expired';
   return 'pending';
 }
 
@@ -520,10 +517,14 @@ async function loadMyListings() {
     listings.forEach(function (l) {
       listEl.appendChild(buildMyListingItem(l, settings));
     });
-    // Si on arrive depuis la création d'une annonce, ouvre le formulaire de paiement.
+    // Si on arrive depuis la création d'une annonce, amène au formulaire de paiement.
     if (state.pendingDeclareId) {
-      const btn = listEl.querySelector('[data-declare="' + state.pendingDeclareId + '"]');
-      if (btn) btn.click();
+      const form = listEl.querySelector('.declare-payment-form[data-listing="' + state.pendingDeclareId + '"]');
+      if (form) {
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const refInput = form.querySelector('input[name="transaction_ref"]');
+        if (refInput) refInput.focus();
+      }
       state.pendingDeclareId = null;
     }
   } catch (err) {
@@ -901,9 +902,24 @@ async function loadAdminListings() {
         '<p>Code : <span class="code">' + esc(l.code || '') + '</span></p>' +
         '<div class="item-actions">' +
           '<button class="btn btn-secondary btn-small" data-view-listing="' + esc(l.id) + '">Voir l\u2019annonce</button>' +
+          ((status === 'pending' || status === 'declared')
+            ? '<button class="btn btn-primary btn-small" data-publish-admin="' + esc(l.id) + '">Paiement reçu — publier</button>'
+            : '') +
           '<button class="btn btn-danger btn-small" data-delete-admin="' + esc(l.id) + '">Supprimer</button>' +
         '</div>';
       item.querySelector('[data-view-listing]').addEventListener('click', function () { showDetail(l.id); });
+      const publishBtn = item.querySelector('[data-publish-admin]');
+      if (publishBtn) {
+        publishBtn.addEventListener('click', async function () {
+          if (!window.confirm('Tu as bien reçu le paiement de cette annonce ? Elle sera publiée.')) return;
+          try {
+            await api('/api/admin/payments/' + encodeURIComponent(l.id) + '/verify', { method: 'POST' });
+            showFlash('Annonce publiée pour 30 jours.', 'success');
+            loadAdminListings();
+            loadAdminPayments();
+          } catch (err) { showFlash(err.message, 'error'); }
+        });
+      }
       item.querySelector('[data-delete-admin]').addEventListener('click', async function () {
         if (!window.confirm('Supprimer définitivement cette annonce ?')) return;
         try {
