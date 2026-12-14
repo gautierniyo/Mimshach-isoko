@@ -721,8 +721,10 @@ app.get('/api/admin/payments', requireDb, auth, requireAdmin, async (req, res, n
 app.post('/api/admin/payments/:id/verify', requireDb, auth, requireAdmin, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
+    // L'admin peut publier après déclaration du vendeur, ou directement
+    // s'il a déjà reçu l'argent mais que le vendeur n'a pas déclaré.
     const { rows } = await dbQuery(
-      "SELECT * FROM listings WHERE id = $1 AND status = 'payment_declared'",
+      "SELECT * FROM listings WHERE id = $1 AND status IN ('payment_declared', 'pending_payment')",
       [id]
     );
     if (rows.length === 0) {
