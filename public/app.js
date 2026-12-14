@@ -94,7 +94,7 @@ async function api(path, options) {
   if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
   let res;
   try {
-    res = await fetch('/api' + path, {
+    res = await fetch(path, {
       method: options.method || 'GET',
       headers: headers,
       body: options.body ? JSON.stringify(options.body) : undefined
