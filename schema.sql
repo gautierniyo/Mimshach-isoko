@@ -60,6 +60,18 @@ CREATE TABLE IF NOT EXISTS listing_photos (
   data_base64 TEXT NOT NULL
 );
 
+-- Articles de boutique (petits vendeurs) : nom, prix et photo facultative
+-- pour chaque article d'une seule annonce de boutique.
+CREATE TABLE IF NOT EXISTS listing_items (
+  id SERIAL PRIMARY KEY,
+  listing_id INTEGER REFERENCES listings(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL DEFAULT 0,
+  name TEXT NOT NULL,
+  price_fbu INTEGER NOT NULL,
+  mime TEXT,
+  data_base64 TEXT
+);
+
 -- Sessions : un token par connexion.
 CREATE TABLE IF NOT EXISTS sessions (
   id SERIAL PRIMARY KEY,

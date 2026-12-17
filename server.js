@@ -15,8 +15,9 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Photos base64 : limite élevée pour accepter jusqu'à 5 photos par annonce.
-app.use(express.json({ limit: '15mb' }));
+// Photos base64 : limite élevée pour accepter jusqu'à 20 photos par annonce,
+// plus les photos des articles de boutique (20 articles maximum).
+app.use(express.json({ limit: '40mb' }));
 
 // ---------------------------------------------------------------------------
 // Base de données (connexion paresseuse : le serveur démarre même sans base)
@@ -75,6 +76,25 @@ async function dbQuery(text, params) {
   }
 }
 
+// Articles de boutique (petits vendeurs) : table ajoutée après le lancement,
+// créée automatiquement au démarrage si elle n'existe pas encore. Purement
+// additive : les annonces et comptes existants ne sont pas touchés.
+if (pool) {
+  pool.query(
+    `CREATE TABLE IF NOT EXISTS listing_items (
+       id SERIAL PRIMARY KEY,
+       listing_id INTEGER REFERENCES listings(id) ON DELETE CASCADE,
+       position INTEGER NOT NULL DEFAULT 0,
+       name TEXT NOT NULL,
+       price_fbu INTEGER NOT NULL,
+       mime TEXT,
+       data_base64 TEXT
+     )`
+  ).catch((err) => {
+    console.error('Création de la table listing_items impossible :', err.message);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Constantes métier
 // ---------------------------------------------------------------------------
@@ -87,7 +107,8 @@ const CATEGORIES = [
   'Autres',
 ];
 const LISTING_STATUSES = ['pending_payment', 'payment_declared', 'published'];
-const MAX_PHOTOS = 5;
+const MAX_PHOTOS = 20;
+const MAX_ITEMS = 20;
 
 // Libellés lisibles des statuts (pour le tableau de bord du vendeur).
 const STATUS_LABELS = {
@@ -459,7 +480,7 @@ app.put('/api/admin/settings', requireDb, auth, requireAdmin, async (req, res, n
 
 // Valide les champs d'une annonce. Renvoie une erreur (string) ou null.
 function validateListingInput(body) {
-  const { title, category, description, price_fbu, city, address, phone, photos } = body || {};
+  const { title, category, description, price_fbu, city, address, phone, photos, items } = body || {};
   if (!title || !String(title).trim()) return 'Le titre est requis.';
   if (!CATEGORIES.includes(category)) return 'Catégorie invalide.';
   if (!description || !String(description).trim()) return 'La description est requise.';
@@ -475,6 +496,26 @@ function validateListingInput(body) {
       if (!p || typeof p.data !== 'string' || !p.data.trim()) return 'Chaque photo doit contenir des données.';
       if (!p.mime || typeof p.mime !== 'string' || !p.mime.startsWith('image/')) {
         return 'Chaque photo doit être une image.';
+      }
+    }
+  }
+  if (items !== undefined) {
+    if (!Array.isArray(items)) return 'Les articles doivent être une liste.';
+    if (items.length > MAX_ITEMS) return `Maximum ${MAX_ITEMS} articles par annonce.`;
+    for (const it of items) {
+      if (!it || !String(it.name || '').trim()) return 'Chaque article doit avoir un nom.';
+      if (String(it.name).trim().length > 120) return 'Le nom d’un article est trop long (120 caractères maximum).';
+      const itemPrice = parseInt(it.price_fbu, 10);
+      if (!Number.isInteger(itemPrice) || itemPrice <= 0) {
+        return 'Chaque article doit avoir un prix entier supérieur à 0.';
+      }
+      if (it.photo !== undefined && it.photo !== null) {
+        if (typeof it.photo.data !== 'string' || !it.photo.data.trim()) {
+          return 'La photo d’un article doit contenir des données.';
+        }
+        if (!it.photo.mime || typeof it.photo.mime !== 'string' || !it.photo.mime.startsWith('image/')) {
+          return 'La photo d’un article doit être une image.';
+        }
       }
     }
   }
@@ -506,6 +547,43 @@ async function loadPhotos(listingIds) {
   return byListing;
 }
 
+// Insère les articles de boutique d'une annonce (nom, prix, photo facultative).
+async function insertItems(listingId, items) {
+  for (let i = 0; i < (items || []).length; i++) {
+    const it = items[i];
+    await dbQuery(
+      `INSERT INTO listing_items (listing_id, position, name, price_fbu, mime, data_base64)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        listingId, i, String(it.name).trim(), parseInt(it.price_fbu, 10),
+        it.photo ? it.photo.mime : null,
+        it.photo ? stripDataPrefix(it.photo.data) : null,
+      ]
+    );
+  }
+}
+
+// Charge les articles de boutique d'une annonce, dans l'ordre saisi.
+// Tolérant : si la table n'existe pas encore, renvoie une liste vide plutôt
+// que de casser la page de l'annonce.
+async function loadItems(listingId) {
+  try {
+    const { rows } = await dbQuery(
+      `SELECT name, price_fbu, mime, data_base64 AS data
+       FROM listing_items WHERE listing_id = $1 ORDER BY position`,
+      [listingId]
+    );
+    return rows.map((r) => ({
+      name: r.name,
+      price_fbu: r.price_fbu,
+      photo: r.data ? { mime: r.mime, data: r.data } : null,
+    }));
+  } catch (err) {
+    console.error('Lecture des articles impossible :', err.message);
+    return [];
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Annonces — création et consultation publique
 // ---------------------------------------------------------------------------
@@ -513,7 +591,7 @@ app.post('/api/listings', requireDb, auth, async (req, res, next) => {
   try {
     const error = validateListingInput(req.body);
     if (error) return res.status(400).json({ ok: false, error });
-    const { title, category, description, price_fbu, city, address, phone, photos } = req.body;
+    const { title, category, description, price_fbu, city, address, phone, photos, items } = req.body;
     // Code unique : on réessaie en cas de collision (très rare).
     let listing = null;
     for (let attempt = 0; attempt < 5 && !listing; attempt++) {
@@ -538,6 +616,7 @@ app.post('/api/listings', requireDb, auth, async (req, res, next) => {
       return res.status(500).json({ ok: false, error: 'Impossible de créer l’annonce. Réessayez.' });
     }
     await insertPhotos(listing.id, photos || []);
+    await insertItems(listing.id, items || []);
     const photosByListing = await loadPhotos([listing.id]);
     res.status(201).json({
       ok: true,
@@ -545,6 +624,7 @@ app.post('/api/listings', requireDb, auth, async (req, res, next) => {
         ...listing,
         status_label: STATUS_LABELS[listing.status],
         photos: photosByListing[listing.id] || [],
+        items: await loadItems(listing.id),
       },
     });
   } catch (err) {
@@ -603,7 +683,10 @@ app.get('/api/listings/:id', requireDb, async (req, res, next) => {
       return res.status(404).json({ ok: false, error: 'Annonce introuvable.' });
     }
     const photosByListing = await loadPhotos([id]);
-    res.json({ ok: true, listing: { ...rows[0], photos: photosByListing[id] || [] } });
+    res.json({
+      ok: true,
+      listing: { ...rows[0], photos: photosByListing[id] || [], items: await loadItems(id) },
+    });
   } catch (err) {
     next(err);
   }
