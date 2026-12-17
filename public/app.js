@@ -859,9 +859,30 @@ async function loadAdmin() {
   } catch (err) {
     showFlash(err.message, 'error');
   }
+  loadAdminVisitors();
   loadAdminPayments();
   loadAdminResets();
   loadAdminListings();
+}
+
+// Visiteurs par jour (7 derniers jours).
+async function loadAdminVisitors() {
+  const listEl = document.getElementById('admin-visitors-list');
+  listEl.innerHTML = '<p class="loading">Chargement…</p>';
+  try {
+    const data = await api('/api/admin/visitors');
+    const days = data.days || [];
+    listEl.innerHTML = days.map(function (d, i) {
+      const label = i === 0 ? 'Aujourd’hui'
+        : i === 1 ? 'Hier'
+        : new Date(d.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      return '<p><strong>' + esc(label) + ' :</strong> ' +
+        d.uniques + ' visiteur' + (d.uniques > 1 ? 's' : '') +
+        ' <span class="hint">(' + d.visits + ' visite' + (d.visits > 1 ? 's' : '') + ')</span></p>';
+    }).join('');
+  } catch (err) {
+    listEl.innerHTML = '<p class="empty">Impossible de charger les visiteurs.</p>';
+  }
 }
 
 document.getElementById('admin-settings-form').addEventListener('submit', async function (e) {
@@ -1072,6 +1093,24 @@ async function init() {
     }
   }
   updateAdminNav();
+  // Compteur de visiteurs : un identifiant anonyme par appareil, envoyé
+  // une fois par ouverture. Les visites de l'admin ne sont pas comptées.
+  if (!state.user || !state.user.is_admin) {
+    try {
+      let visitorId = localStorage.getItem('mimshach_visitor');
+      if (!visitorId) {
+        visitorId = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : 'v-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+        localStorage.setItem('mimshach_visitor', visitorId);
+      }
+      fetch('/api/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visitor_id: visitorId })
+      }).catch(function () { /* le compteur ne doit jamais gêner la visite */ });
+    } catch (e) { /* stockage indisponible : on ignore */ }
+  }
   if (state.mustChangePassword) {
     showView('account');
   } else {
