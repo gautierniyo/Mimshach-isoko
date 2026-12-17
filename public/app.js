@@ -446,7 +446,7 @@ document.getElementById('sell-form').addEventListener('submit', async function (
     document.getElementById('pay-amount').textContent = formatPrice(settings.listing_fee_fbu);
     document.getElementById('pay-phone').textContent = formatPhoneDisplay(settings.platform_phone);
     document.getElementById('pay-step-1').textContent =
-      'Paye ' + formatPrice(settings.listing_fee_fbu) + ' par Lumicash ou EcoCash au ' +
+      'Paye ' + formatPrice(settings.listing_fee_fbu) + ' par Lumicash au ' +
       formatPhoneDisplay(settings.platform_phone) + ', avec le code ' + listing.code + ' en référence.';
     state.pendingDeclareId = listing.id;
     showFlash('Annonce créée. Il reste le paiement de ' + formatPrice(settings.listing_fee_fbu) + '.', 'success');
@@ -548,7 +548,7 @@ function buildMyListingItem(l, settings) {
   if (status === 'pending' && settings) {
     html += '<div class="declare-form">' +
       '<p>Pour publier cette annonce, paye ' + esc(formatPrice(settings.listing_fee_fbu)) +
-      ' par Lumicash ou EcoCash au ' + esc(formatPhoneDisplay(settings.platform_phone)) +
+      ' par Lumicash au ' + esc(formatPhoneDisplay(settings.platform_phone)) +
       ', avec le code ' + esc(l.code || '') + ' en référence.</p>' +
       '<form class="form declare-payment-form" data-listing="' + esc(l.id) + '">' +
         '<label>Référence de transaction *<input type="text" name="transaction_ref" required maxlength="120" placeholder="Le code reçu par SMS après le paiement"></label>' +
