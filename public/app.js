@@ -23,6 +23,9 @@ const TOKEN_KEY = 'mimshach_token';
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 // Largeur maximale d'une photo après redimensionnement.
 const MAX_PHOTO_WIDTH = 1200;
+// Photos par annonce et articles de boutique par annonce.
+const MAX_PHOTOS = 20;
+const MAX_ITEMS = 20;
 
 /* ---------- État ---------- */
 
@@ -38,6 +41,8 @@ const state = {
 
 // Photos choisies dans le formulaire de vente (tableau de { mime, data }).
 let sellPhotos = [];
+// Articles de boutique en cours de saisie : { row, nameInput, priceInput, photo }.
+let sellItems = [];
 // Capture d'écran choisie dans un formulaire de déclaration de paiement.
 let declareScreenshot = null;
 
@@ -316,6 +321,23 @@ function renderDetail(l) {
   } else {
     photosHtml = '<div class="detail-photos"><img class="detail-photo" src="logo.jpg" alt="Mimshach Isoko"></div>';
   }
+  // Articles de boutique : photo, nom et prix de chaque article.
+  let itemsHtml = '';
+  if (l.items && l.items.length) {
+    itemsHtml = '<div class="detail-items"><h2>Articles de la boutique</h2>' +
+      l.items.map(function (it) {
+        return '<div class="detail-item">' +
+          (it.photo
+            ? '<img class="detail-item-photo" src="' + photoSrc(it.photo) + '" alt="' + esc(it.name) + '">'
+            : '<img class="detail-item-photo" src="logo.jpg" alt="Mimshach Isoko">') +
+          '<div class="detail-item-info">' +
+            '<p class="detail-item-name">' + esc(it.name) + '</p>' +
+            '<p class="card-price">' + esc(formatPrice(it.price_fbu)) + '</p>' +
+          '</div>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+  }
   content.innerHTML =
     photosHtml +
     '<div class="detail-info">' +
@@ -327,6 +349,7 @@ function renderDetail(l) {
       '<p>' + esc(l.description || '').replace(/\n/g, '<br>') + '</p>' +
       '<p><strong>Téléphone du vendeur :</strong> ' + esc(formatPhoneDisplay(phone)) + '</p>' +
     '</div>' +
+    itemsHtml +
     '<div class="detail-actions">' +
       '<a class="btn btn-primary" href="tel:' + esc(telNumber) + '">Appeler</a>' +
       '<a class="btn btn-secondary" href="https://wa.me/' + esc(waNumber) + '" target="_blank" rel="noopener">WhatsApp</a>' +
@@ -338,6 +361,10 @@ function renderDetail(l) {
     thumb.addEventListener('click', function () {
       if (mainPhoto) mainPhoto.src = thumb.dataset.src;
     });
+  });
+  // Photo d'un article cliquable en grand.
+  content.querySelectorAll('.detail-item-photo').forEach(function (img) {
+    img.addEventListener('click', function () { openLightbox(img.src); });
   });
 }
 
@@ -403,8 +430,8 @@ document.getElementById('sell-photos').addEventListener('change', async function
   const files = Array.prototype.slice.call(e.target.files || []);
   const preview = document.getElementById('sell-photos-preview');
   for (const file of files) {
-    if (sellPhotos.length >= 5) {
-      showFlash('Tu peux ajouter 5 photos au maximum.', 'error');
+    if (sellPhotos.length >= MAX_PHOTOS) {
+      showFlash('Tu peux ajouter ' + MAX_PHOTOS + ' photos au maximum.', 'error');
       break;
     }
     try {
@@ -422,8 +449,93 @@ document.getElementById('sell-photos').addEventListener('change', async function
   e.target.value = '';
 });
 
+/* ---------- Articles de boutique (petits vendeurs) ---------- */
+
+// Ajoute une ligne d'article : nom, prix, photo facultative, bouton retirer.
+function addSellItemRow() {
+  if (sellItems.length >= MAX_ITEMS) {
+    showFlash('Tu peux ajouter ' + MAX_ITEMS + ' articles au maximum.', 'error');
+    return;
+  }
+  const list = document.getElementById('sell-items-list');
+  const row = document.createElement('div');
+  row.className = 'sell-item-row';
+  row.innerHTML =
+    '<label>Nom de l’article' +
+      '<input type="text" class="sell-item-name" maxlength="120" placeholder="Ex. : Sandales">' +
+    '</label>' +
+    '<label>Prix en FBu' +
+      '<input type="number" class="sell-item-price" min="0" step="1" placeholder="Ex. : 15000">' +
+    '</label>' +
+    '<label>Photo de l’article (facultative)' +
+      '<input type="file" class="sell-item-photo" accept="image/*">' +
+    '</label>' +
+    '<div class="photo-preview sell-item-preview"></div>' +
+    '<button type="button" class="btn btn-link sell-item-remove">Retirer cet article</button>';
+  const entry = {
+    row: row,
+    nameInput: row.querySelector('.sell-item-name'),
+    priceInput: row.querySelector('.sell-item-price'),
+    photo: null
+  };
+  row.querySelector('.sell-item-photo').addEventListener('change', async function (e) {
+    const file = (e.target.files || [])[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      entry.photo = await processPhotoFile(file);
+      const preview = row.querySelector('.sell-item-preview');
+      preview.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = photoSrc(entry.photo);
+      img.alt = 'Aperçu de l’article';
+      preview.appendChild(img);
+    } catch (err) {
+      showFlash(err.message, 'error');
+    }
+  });
+  row.querySelector('.sell-item-remove').addEventListener('click', function () {
+    sellItems = sellItems.filter(function (it) { return it !== entry; });
+    row.remove();
+  });
+  sellItems.push(entry);
+  list.appendChild(row);
+  entry.nameInput.focus();
+}
+
+document.getElementById('sell-add-item-btn').addEventListener('click', addSellItemRow);
+
+// Lit les articles saisis. Les lignes entièrement vides sont ignorées ;
+// une ligne commencée doit avoir un nom et un prix. Renvoie { items }
+// ou { error } avec un message clair en français.
+function collectSellItems() {
+  const items = [];
+  for (let i = 0; i < sellItems.length; i++) {
+    const entry = sellItems[i];
+    const name = entry.nameInput.value.trim();
+    const price = Number(entry.priceInput.value);
+    if (!name && !entry.priceInput.value && !entry.photo) continue;
+    if (!name) return { error: 'Article ' + (i + 1) + ' : écris le nom de l’article, ou retire cette ligne.' };
+    if (!Number.isInteger(price) || price <= 0) {
+      return { error: 'Article « ' + name + ' » : écris son prix en FBu (un nombre supérieur à 0).' };
+    }
+    items.push({ name: name, price_fbu: price, photo: entry.photo });
+  }
+  return { items: items };
+}
+
+function clearSellItems() {
+  sellItems = [];
+  document.getElementById('sell-items-list').innerHTML = '';
+}
+
 document.getElementById('sell-form').addEventListener('submit', async function (e) {
   e.preventDefault();
+  const collected = collectSellItems();
+  if (collected.error) {
+    showFlash(collected.error, 'error');
+    return;
+  }
   const body = {
     title: document.getElementById('sell-title').value.trim(),
     category: sellCategory.value,
@@ -432,7 +544,8 @@ document.getElementById('sell-form').addEventListener('submit', async function (
     city: document.getElementById('sell-city').value.trim(),
     address: document.getElementById('sell-address').value.trim(),
     phone: normalizePhone(document.getElementById('sell-phone').value),
-    photos: sellPhotos
+    photos: sellPhotos,
+    items: collected.items
   };
   try {
     const data = await api('/api/listings', { method: 'POST', body: body });
@@ -449,6 +562,10 @@ document.getElementById('sell-form').addEventListener('submit', async function (
       'Paye ' + formatPrice(settings.listing_fee_fbu) + ' par Lumicash au ' +
       formatPhoneDisplay(settings.platform_phone) + ', avec le code ' + listing.code + ' en référence.';
     state.pendingDeclareId = listing.id;
+    // Repart à zéro pour une éventuelle prochaine annonce.
+    sellPhotos = [];
+    document.getElementById('sell-photos-preview').innerHTML = '';
+    clearSellItems();
     showFlash('Annonce créée. Il reste le paiement de ' + formatPrice(settings.listing_fee_fbu) + '.', 'success');
   } catch (err) {
     showFlash(err.message, 'error');
@@ -717,6 +834,7 @@ document.getElementById('logout-btn').addEventListener('click', async function (
   state.mustChangePassword = false;
   sellPhotos = [];
   document.getElementById('sell-photos-preview').innerHTML = '';
+  clearSellItems();
   document.getElementById('sell-form').reset();
   document.getElementById('sell-form').classList.remove('hidden');
   document.getElementById('sell-payment-info').classList.add('hidden');

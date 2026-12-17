@@ -530,6 +530,59 @@ input:focus, select:focus, textarea:focus {
   border: 2px solid #fff;
   box-shadow: 0 4px 10px rgba(13, 47, 102, 0.15);
 }
+
+/* Articles de boutique : formulaire de vente */
+.sell-items-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sell-items-title { margin: 0; font-weight: 800; color: var(--blue-dark); }
+.sell-items-box .hint { margin: 0; }
+.sell-item-row {
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.sell-item-remove { align-self: flex-start; }
+
+/* Articles de boutique : page de l'annonce */
+.detail-items {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: 0 6px 18px rgba(13, 47, 102, 0.07);
+  margin-top: 16px;
+}
+.detail-items h2 { margin-top: 0; font-size: 1.2rem; }
+.detail-item {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.detail-item:first-of-type { border-top: none; }
+.detail-item-photo {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 10px;
+  cursor: zoom-in;
+  flex: 0 0 auto;
+}
+.detail-item-info p { margin: 2px 0; }
+.detail-item-name { font-weight: 700; color: var(--blue-dark); }
+.detail-item-info .card-price { font-size: 1.1rem; }
 .temp-password-box { margin-top: 10px; }
 .temp-password {
   font-family: monospace;

@@ -103,11 +103,19 @@
           <label>Téléphone du vendeur *
             <input type="tel" id="sell-phone" required placeholder="Ex. : 67 304 753">
           </label>
-          <label>Photos (jusqu'à 5)
+          <label>Photos (jusqu'à 20)
             <input type="file" id="sell-photos" accept="image/*" multiple>
             <span class="hint">Chaque photo doit faire moins de 5 Mo. Les photos sont réduites automatiquement avant l'envoi.</span>
           </label>
           <div id="sell-photos-preview" class="photo-preview"></div>
+
+          <div class="sell-items-box">
+            <p class="sell-items-title">Articles de ma boutique (facultatif)</p>
+            <p class="hint">Petit vendeur ? Ajoute tes articles un par un, avec leur prix et leur photo. Les acheteurs verront le prix de chaque article dans ton annonce. Jusqu'à 20 articles, toujours 10 000 FBu pour 30 jours.</p>
+            <div id="sell-items-list"></div>
+            <button type="button" class="btn btn-secondary" id="sell-add-item-btn">＋ Ajouter un article</button>
+          </div>
+
           <button type="submit" class="btn btn-primary btn-block">Créer l'annonce</button>
         </form>
 
