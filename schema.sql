@@ -72,6 +72,19 @@ CREATE TABLE IF NOT EXISTS listing_items (
   data_base64 TEXT
 );
 
+-- Compteur de visiteurs par jour : identifiant anonyme par appareil,
+-- visiteurs uniques et nombre total de visites (heure du Burundi).
+CREATE TABLE IF NOT EXISTS daily_visitors (
+  visit_date DATE NOT NULL,
+  visitor_id TEXT NOT NULL,
+  PRIMARY KEY (visit_date, visitor_id)
+);
+
+CREATE TABLE IF NOT EXISTS daily_visit_counts (
+  visit_date DATE PRIMARY KEY,
+  visits INTEGER NOT NULL DEFAULT 0
+);
+
 -- Sessions : un token par connexion.
 CREATE TABLE IF NOT EXISTS sessions (
   id SERIAL PRIMARY KEY,

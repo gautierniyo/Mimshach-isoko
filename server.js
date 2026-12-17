@@ -93,6 +93,24 @@ if (pool) {
   ).catch((err) => {
     console.error('Création de la table listing_items impossible :', err.message);
   });
+  // Compteur de visiteurs par jour (ajouté après le lancement, additif).
+  pool.query(
+    `CREATE TABLE IF NOT EXISTS daily_visitors (
+       visit_date DATE NOT NULL,
+       visitor_id TEXT NOT NULL,
+       PRIMARY KEY (visit_date, visitor_id)
+     )`
+  ).catch((err) => {
+    console.error('Création de la table daily_visitors impossible :', err.message);
+  });
+  pool.query(
+    `CREATE TABLE IF NOT EXISTS daily_visit_counts (
+       visit_date DATE PRIMARY KEY,
+       visits INTEGER NOT NULL DEFAULT 0
+     )`
+  ).catch((err) => {
+    console.error('Création de la table daily_visit_counts impossible :', err.message);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -778,6 +796,75 @@ app.delete('/api/listings/:id', requireDb, auth, async (req, res, next) => {
 // ---------------------------------------------------------------------------
 // Admin : paiements à vérifier, toutes les annonces
 // ---------------------------------------------------------------------------
+// Date du jour au Burundi (AAAA-MM-JJ), quel que soit le fuseau du serveur.
+function burundiDate(offsetDays) {
+  const d = new Date(Date.now() + (offsetDays || 0) * 24 * 60 * 60 * 1000);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Bujumbura', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(d);
+}
+
+// Compteur de visiteurs : le navigateur envoie un identifiant anonyme
+// (stocké sur l'appareil) une fois par ouverture du site. On compte les
+// visiteurs uniques et les visites par jour, heure du Burundi.
+app.post('/api/visit', requireDb, async (req, res, next) => {
+  try {
+    const visitorId = String((req.body || {}).visitor_id || '');
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(visitorId)) {
+      return res.status(400).json({ ok: false, error: 'Identifiant visiteur invalide.' });
+    }
+    const today = burundiDate(0);
+    await dbQuery(
+      `INSERT INTO daily_visitors (visit_date, visitor_id)
+       VALUES ($1, $2)
+       ON CONFLICT DO NOTHING`,
+      [today, visitorId]
+    );
+    await dbQuery(
+      `INSERT INTO daily_visit_counts (visit_date, visits)
+       VALUES ($1, 1)
+       ON CONFLICT (visit_date) DO UPDATE SET visits = daily_visit_counts.visits + 1`,
+      [today]
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Visiteurs des 7 derniers jours (aujourd'hui inclus), pour l'admin.
+app.get('/api/admin/visitors', requireDb, auth, requireAdmin, async (req, res, next) => {
+  try {
+    const dates = [];
+    for (let i = 0; i < 7; i++) dates.push(burundiDate(-i));
+    const oldest = dates[dates.length - 1];
+    const uniquesRows = (await dbQuery(
+      `SELECT visit_date, COUNT(*) AS uniques FROM daily_visitors
+       WHERE visit_date >= $1 GROUP BY visit_date`,
+      [oldest]
+    )).rows;
+    const countsRows = (await dbQuery(
+      `SELECT visit_date, visits FROM daily_visit_counts WHERE visit_date >= $1`,
+      [oldest]
+    )).rows;
+    const key = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
+    const uniquesByDate = {};
+    uniquesRows.forEach((r) => { uniquesByDate[key(r.visit_date)] = Number(r.uniques); });
+    const visitsByDate = {};
+    countsRows.forEach((r) => { visitsByDate[key(r.visit_date)] = Number(r.visits); });
+    res.json({
+      ok: true,
+      days: dates.map((date) => ({
+        date,
+        uniques: uniquesByDate[date] || 0,
+        visits: visitsByDate[date] || 0,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/api/admin/payments', requireDb, auth, requireAdmin, async (req, res, next) => {
   try {
     const { rows } = await dbQuery(
