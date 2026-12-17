@@ -2,7 +2,7 @@
 // Marketplace généraliste pour tout le Burundi.
 // Modèle : pas de commission. Le vendeur paie 10 000 FBu par annonce (30 jours),
 // l'acheteur ne paie rien et n'a pas besoin de compte. Paiement manuel
-// Lumicash/EcoCash, vérifié par l'admin avant publication.
+// Lumicash, vérifié par l'admin avant publication.
 // Les photos sont stockées en base64 dans Postgres, jamais sur disque
 // (le disque de Render gratuit est effacé à chaque redéploiement).
 

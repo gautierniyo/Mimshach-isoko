@@ -7,7 +7,7 @@ adresse publique.
 **Modèle (décidé par Gautier) :** pas de commission. Le vendeur paie
 10 000 FBu par annonce (30 jours). L'acheteur ne paie rien et n'a pas besoin
 de compte. Description, adresse, contact et prix visibles par tous.
-Paiement manuel Lumicash/EcoCash, vérifié par l'admin avant publication.
+Paiement manuel Lumicash, vérifié par l'admin avant publication.
 
 ## Contenu du dossier
 
