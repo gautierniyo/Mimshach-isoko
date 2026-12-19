@@ -290,6 +290,39 @@ function renderListings(listings) {
 
 /* ---------- VUE DÉTAIL ---------- */
 
+/* ---------- Partage d'une annonce ---------- */
+
+// Lien direct vers une annonce : en l'ouvrant, on voit l'annonce, et le
+// bouton retour / le menu donnent accès à toutes les autres annonces.
+function listingShareUrl(id) {
+  return window.location.origin + '/?annonce=' + encodeURIComponent(id);
+}
+
+function listingShareText(l) {
+  return l.title + ' — ' + formatPrice(l.price_fbu) + ' (' + (l.city || 'Burundi') + ')\n' +
+    'À voir sur Mimshach Isoko, la marketplace pour tout le Burundi :\n' +
+    listingShareUrl(l.id);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    // Anciens navigateurs : copie via une zone de texte temporaire.
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+}
+
 async function showDetail(id) {
   state.detailListingId = id;
   showView('detail');
@@ -353,7 +386,14 @@ function renderDetail(l) {
     '<div class="detail-actions">' +
       '<a class="btn btn-primary" href="tel:' + esc(telNumber) + '">Appeler</a>' +
       '<a class="btn btn-secondary" href="https://wa.me/' + esc(waNumber) + '" target="_blank" rel="noopener">WhatsApp</a>' +
-    '</div>';
+    '</div>' +
+    '<div class="detail-actions detail-share">' +
+      '<a class="btn btn-whatsapp" href="https://wa.me/?text=' + encodeURIComponent(listingShareText(l)) + '" target="_blank" rel="noopener">Partager sur WhatsApp</a>' +
+      '<button type="button" class="btn btn-secondary" id="share-copy">Copier le lien</button>' +
+      '<button type="button" class="btn btn-secondary hidden" id="share-native">Partager…</button>' +
+    '</div>' +
+    '<p class="share-hint">Partage cette annonce sur WhatsApp, Facebook ou ailleurs : ' +
+    'la personne verra l’annonce et pourra aussi visiter toutes les autres annonces du site.</p>';
   // Photo principale cliquable en grand, miniatures pour changer de photo.
   const mainPhoto = document.getElementById('detail-main-photo');
   if (mainPhoto) mainPhoto.addEventListener('click', function () { openLightbox(mainPhoto.src); });
@@ -366,6 +406,27 @@ function renderDetail(l) {
   content.querySelectorAll('.detail-item-photo').forEach(function (img) {
     img.addEventListener('click', function () { openLightbox(img.src); });
   });
+  // Boutons de partage : copier le lien, ou partage du téléphone
+  // (WhatsApp, Facebook, etc.) quand le navigateur le propose.
+  const copyBtn = document.getElementById('share-copy');
+  if (copyBtn) copyBtn.addEventListener('click', async function () {
+    const ok = await copyText(listingShareUrl(l.id));
+    showFlash(ok
+      ? 'Lien copié ! Colle-le sur WhatsApp, Facebook ou où tu veux.'
+      : 'Copie impossible sur ce téléphone. Utilise « Partager sur WhatsApp ».',
+      ok ? 'success' : 'error');
+  });
+  const nativeBtn = document.getElementById('share-native');
+  if (nativeBtn && navigator.share) {
+    nativeBtn.classList.remove('hidden');
+    nativeBtn.addEventListener('click', function () {
+      navigator.share({
+        title: l.title + ' — Mimshach Isoko',
+        text: listingShareText(l),
+        url: listingShareUrl(l.id)
+      }).catch(function () { /* partage annulé par l’utilisateur */ });
+    });
+  }
 }
 
 /* ---------- Photos : redimensionnement côté client ---------- */
@@ -1114,7 +1175,14 @@ async function init() {
   if (state.mustChangePassword) {
     showView('account');
   } else {
-    showView('home');
+    // Lien direct partagé (?annonce=ID) : ouvrir cette annonce d'abord.
+    // Le menu et le bouton retour donnent accès à toutes les annonces.
+    const sharedId = new URLSearchParams(window.location.search).get('annonce');
+    if (sharedId) {
+      showDetail(sharedId);
+    } else {
+      showView('home');
+    }
   }
 }
 

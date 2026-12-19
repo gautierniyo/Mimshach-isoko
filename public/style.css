@@ -443,6 +443,21 @@ input:focus, select:focus, textarea:focus {
   border: none;
   box-shadow: 0 8px 18px rgba(34, 197, 94, 0.35);
 }
+/* Partage d'annonce : WhatsApp en vert, copie/partage en bleu clair. */
+.detail-share { margin-top: 10px; }
+.btn-whatsapp {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #fff;
+  border: none;
+  box-shadow: 0 8px 18px rgba(34, 197, 94, 0.35);
+}
+.detail-share .btn-secondary {
+  background: #eef4ff;
+  color: var(--blue-dark);
+  border: 1px solid #c7d7f5;
+  box-shadow: none;
+}
+.share-hint { color: #5b6b82; font-size: 0.9rem; margin-top: 10px; }
 
 /* ---------- Mes annonces / Admin ---------- */
 .my-list { display: flex; flex-direction: column; gap: 14px; }
