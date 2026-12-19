@@ -651,6 +651,13 @@ input:focus, select:focus, textarea:focus {
   border-top: 4px solid var(--orange);
 }
 .site-footer p { margin: 0; }
+.footer-contact { margin-bottom: 22px; }
+.footer-contact-title { font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 6px; }
+.footer-contact strong { color: #fcd34d; }
+.footer-contact-actions {
+  display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px;
+}
+.footer-contact-actions .btn { flex: 0 1 180px; }
 
 /* ---------- Écrans plus larges ---------- */
 @media (min-width: 600px) {
