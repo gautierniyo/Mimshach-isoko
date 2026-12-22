@@ -17,18 +17,41 @@ const CATEGORIES = [
   'Autres'
 ];
 
-// Icône et couleur de chaque catégorie (pastilles de l'accueil et des cartes).
+// Icônes SVG fines (style Lucide), dessinées en ligne : aucun emoji dans l'interface.
+const ICON_PATHS = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9.5-9.5"/><path d="M15.5 7.5 18 10"/>',
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  land: '<path d="M3 20h18"/><path d="M5 20v-6l7-5 7 5v6"/><path d="M12 9V4"/><path d="M9 6.5 12 4l3 2.5"/>',
+  tv: '<rect x="2" y="7" width="20" height="13" rx="2.5"/><path d="m17 2-5 5-5-5"/>',
+  shirt: '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
+  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'
+};
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    (ICON_PATHS[name] || ICON_PATHS.bag) + '</svg>';
+}
+const WHATSAPP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.87 1.22 3.07c.15.2 2.1 3.21 5.1 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.89.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.9-9.88a9.82 9.82 0 0 1 6.99 2.9 9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.88-9.9 9.88m8.42-18.3A11.8 11.8 0 0 0 12.04 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.48-8.42"/></svg>';
+
+// Icône et couleur de chaque catégorie (tuiles de l'accueil et puces des cartes).
 const CATEGORY_META = {
-  'Location de maisons': { icon: '🏠', cls: 'cat-location' },
-  'Maisons à vendre': { icon: '🏡', cls: 'cat-maisons' },
-  'Parcelles à vendre': { icon: '🌍', cls: 'cat-parcelles' },
-  'Électroménager': { icon: '🧊', cls: 'cat-electro' },
-  'Habits': { icon: '👕', cls: 'cat-habits' },
-  'Autres': { icon: '🛍️', cls: 'cat-autres' }
+  'Location de maisons': { icon: 'key', cls: 'cat-location' },
+  'Maisons à vendre': { icon: 'home', cls: 'cat-maisons' },
+  'Parcelles à vendre': { icon: 'land', cls: 'cat-parcelles' },
+  'Électroménager': { icon: 'tv', cls: 'cat-electro' },
+  'Habits': { icon: 'shirt', cls: 'cat-habits' },
+  'Autres': { icon: 'bag', cls: 'cat-autres' }
 };
 
 function categoryMeta(cat) {
-  return CATEGORY_META[cat] || { icon: '🛍️', cls: 'cat-autres' };
+  return CATEGORY_META[cat] || { icon: 'bag', cls: 'cat-autres' };
 }
 
 // « Publié il y a X » en français simple, à partir d'une date ISO.
@@ -198,6 +221,7 @@ function showView(name) {
     showFlash('Choisis d\u2019abord ton nouveau mot de passe.', 'error');
   }
   state.currentView = name;
+  document.body.classList.toggle('view-detail-active', name === 'detail');
   VIEWS.forEach(function (v) {
     document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
   });
@@ -263,20 +287,20 @@ function buildCategoryChips() {
   categoryChips.innerHTML = '';
   const all = document.createElement('button');
   all.type = 'button';
-  all.className = 'cat-filter-chip';
+  all.className = 'cat-tile cat-all';
   all.dataset.category = '';
-  all.innerHTML = '<span class="chip-icon" aria-hidden="true">▦</span>Tout voir';
+  all.innerHTML = '<span class="cat-tile-icon" aria-hidden="true">' + icon('grid') + '</span><span>Tout voir</span>';
   categoryChips.appendChild(all);
   CATEGORIES.forEach(function (cat) {
     const meta = categoryMeta(cat);
     const chip = document.createElement('button');
     chip.type = 'button';
-    chip.className = 'cat-filter-chip ' + meta.cls;
+    chip.className = 'cat-tile ' + meta.cls;
     chip.dataset.category = cat;
-    chip.innerHTML = '<span class="chip-icon" aria-hidden="true">' + meta.icon + '</span>' + esc(cat);
+    chip.innerHTML = '<span class="cat-tile-icon" aria-hidden="true">' + icon(meta.icon) + '</span><span>' + esc(cat) + '</span>';
     categoryChips.appendChild(chip);
   });
-  categoryChips.querySelectorAll('.cat-filter-chip').forEach(function (chip) {
+  categoryChips.querySelectorAll('.cat-tile').forEach(function (chip) {
     chip.addEventListener('click', function () {
       filterCategory.value = chip.dataset.category;
       syncCategoryChips();
@@ -286,7 +310,7 @@ function buildCategoryChips() {
   syncCategoryChips();
 }
 function syncCategoryChips() {
-  categoryChips.querySelectorAll('.cat-filter-chip').forEach(function (chip) {
+  categoryChips.querySelectorAll('.cat-tile').forEach(function (chip) {
     chip.classList.toggle('active', chip.dataset.category === filterCategory.value);
   });
 }
@@ -305,10 +329,32 @@ document.getElementById('sort-listings').addEventListener('change', function () 
   renderListings(lastListings);
 });
 
+// Bouton de l'état vide : efface recherche et filtres, recharge tout.
+const listingsResetBtn = document.getElementById('listings-reset');
+if (listingsResetBtn) {
+  listingsResetBtn.addEventListener('click', function () {
+    document.getElementById('search-q').value = '';
+    filterCity.value = '';
+    filterCategory.value = '';
+    document.getElementById('sort-listings').value = 'recent';
+    syncCategoryChips();
+    loadListings();
+  });
+}
+
+function skeletonCards() {
+  let html = '';
+  for (let i = 0; i < 6; i++) {
+    html += '<div class="skeleton-card" aria-hidden="true"><div class="skeleton-media"></div>' +
+      '<div class="skeleton-line"></div><div class="skeleton-line short"></div></div>';
+  }
+  return html;
+}
+
 async function loadListings() {
-  listingsLoading.classList.remove('hidden');
+  listingsLoading.classList.add('hidden');
   listingsEmpty.classList.add('hidden');
-  listingsGrid.innerHTML = '';
+  listingsGrid.innerHTML = skeletonCards();
   const params = new URLSearchParams();
   const q = document.getElementById('search-q').value.trim();
   if (q) params.set('q', q);
@@ -333,6 +379,7 @@ async function loadListings() {
     renderListings(lastListings);
   } catch (err) {
     listingsLoading.classList.add('hidden');
+    listingsGrid.innerHTML = '';
     showFlash(err.message, 'error');
   }
 }
@@ -358,19 +405,21 @@ function renderListings(listings) {
   sorted.forEach(function (l) {
     const card = document.createElement('article');
     card.className = 'card';
-    let photoHtml;
-    if (l.photos && l.photos.length) {
-      photoHtml = '<img class="card-photo" src="' + photoSrc(l.photos[0]) + '" alt="">';
-    } else {
-      photoHtml = '<div class="card-photo-placeholder"><img src="logo.jpg" alt="Mimshach Isoko"></div>';
-    }
     const meta = categoryMeta(l.category);
-    card.innerHTML = photoHtml +
+    let mediaHtml;
+    if (l.photos && l.photos.length) {
+      mediaHtml = '<img class="card-photo" src="' + photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '" loading="lazy">';
+    } else {
+      mediaHtml = '<div class="card-photo-placeholder"><img src="logo.jpg" alt="Mimshach Isoko"></div>';
+    }
+    card.innerHTML =
+      '<div class="card-media">' + mediaHtml +
+        '<span class="card-cat-chip">' + esc(l.category || '') + '</span>' +
+      '</div>' +
       '<div class="card-body">' +
-        '<span class="cat-chip ' + meta.cls + '">' + meta.icon + ' ' + esc(l.category || '') + '</span>' +
+        '<p class="card-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
         '<h2 class="card-title">' + esc(l.title) + '</h2>' +
-        '<span class="price-badge">' + esc(formatPrice(l.price_fbu)) + '</span>' +
-        '<p class="card-meta">📍 ' + esc(l.city || '') + '</p>' +
+        '<p class="card-meta">' + icon('pin') + '<span>' + esc(l.city || '') + '</span></p>' +
       '</div>';
     card.addEventListener('click', function () { showDetail(l.id); });
     listingsGrid.appendChild(card);
@@ -433,7 +482,7 @@ function renderDetail(l) {
   const telNumber = '+257' + normalizePhone(phone);
   const hasPhotos = l.photos && l.photos.length;
   let photosHtml = '<div class="detail-photo-wrap">' +
-    '<button type="button" class="round-btn detail-share-round" id="share-round" aria-label="Partager cette annonce">↗</button>';
+    '<button type="button" class="round-btn detail-share-round" id="share-round" aria-label="Partager cette annonce">' + icon('share') + '</button>';
   if (hasPhotos) {
     photosHtml += '<img class="detail-photo" id="detail-main-photo" src="' +
       photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '">';
@@ -441,7 +490,8 @@ function renderDetail(l) {
       photosHtml += '<div class="detail-dots" id="detail-dots">' +
         l.photos.map(function (ph, i) {
           return '<span class="detail-dot' + (i === 0 ? ' active' : '') + '"></span>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' +
+        '<span class="detail-counter" id="detail-counter">1/' + l.photos.length + '</span>';
     }
   } else {
     photosHtml += '<img class="detail-photo" src="logo.jpg" alt="Mimshach Isoko">';
@@ -456,7 +506,7 @@ function renderDetail(l) {
   // Articles de boutique : photo, nom et prix de chaque article.
   let itemsHtml = '';
   if (l.items && l.items.length) {
-    itemsHtml = '<div class="detail-items"><h2>Articles de la boutique</h2>' +
+    itemsHtml = '<div class="detail-items"><h2 class="detail-section-title">Articles de la boutique</h2>' +
       '<div class="detail-items-grid">' +
       l.items.map(function (it) {
         return '<div class="detail-item">' +
@@ -465,7 +515,7 @@ function renderDetail(l) {
             : '<img class="detail-item-photo" src="logo.jpg" alt="Mimshach Isoko">') +
           '<div class="detail-item-info">' +
             '<p class="detail-item-name">' + esc(it.name) + '</p>' +
-            '<span class="price-badge">' + esc(formatPrice(it.price_fbu)) + '</span>' +
+            '<p class="detail-item-price">' + esc(formatPrice(it.price_fbu)) + '</p>' +
           '</div>' +
         '</div>';
       }).join('') +
@@ -477,36 +527,38 @@ function renderDetail(l) {
     photosHtml +
     '<div class="detail-card">' +
       '<div class="detail-chips">' +
-        '<span class="cat-chip ' + meta.cls + '">' + meta.icon + ' ' + esc(l.category || '') + '</span>' +
-        '<span class="cat-chip city-chip">📍 ' + esc(l.city || '') + '</span>' +
+        '<span class="cat-chip ' + meta.cls + '">' + icon(meta.icon) + esc(l.category || '') + '</span>' +
+        '<span class="cat-chip city-chip">' + icon('pin') + esc(l.city || '') + '</span>' +
       '</div>' +
       '<h1>' + esc(l.title) + '</h1>' +
       '<div class="detail-price-row">' +
-        '<span class="price-badge">' + esc(formatPrice(l.price_fbu)) + '</span>' +
+        '<p class="detail-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
         (published ? '<p class="detail-published">' + esc(published) + '</p>' : '') +
       '</div>' +
-      (l.address ? '<p class="detail-field"><strong>Adresse / quartier :</strong> ' + esc(l.address) + '</p>' : '') +
+      (l.address ? '<p class="detail-field">' + icon('pin') + '<span><strong>Adresse / quartier :</strong> ' + esc(l.address) + '</span></p>' : '') +
+      '<h2 class="detail-section-title">Description</h2>' +
       '<p class="detail-description">' + esc(l.description || '').replace(/\n/g, '<br>') + '</p>' +
       '<div class="seller-card">' +
-        '<img src="logo.jpg" alt="" class="seller-avatar">' +
+        '<div class="seller-avatar" aria-hidden="true">' + icon('user') + '</div>' +
         '<div>' +
+          '<p class="seller-label">Vendeur</p>' +
           '<p class="seller-phone">' + esc(formatPhoneDisplay(phone)) + '</p>' +
-          '<p class="seller-trust">Téléphone du vendeur — contact direct, sans intermédiaire.</p>' +
+          '<p class="seller-trust">' + icon('check') + 'Contact direct, sans intermédiaire.</p>' +
         '</div>' +
       '</div>' +
     '</div>' +
     itemsHtml +
     '<div class="detail-share">' +
-      '<a class="btn btn-whatsapp" href="https://wa.me/?text=' + encodeURIComponent(listingShareText(l)) + '" target="_blank" rel="noopener">Partager sur WhatsApp</a>' +
+      '<a class="btn btn-whatsapp" href="https://wa.me/?text=' + encodeURIComponent(listingShareText(l)) + '" target="_blank" rel="noopener">' + WHATSAPP_ICON + 'Partager sur WhatsApp</a>' +
       '<button type="button" class="btn btn-secondary" id="share-copy">Copier le lien</button>' +
-      '<button type="button" class="btn btn-secondary hidden" id="share-native">Partager…</button>' +
+      '<button type="button" class="btn btn-secondary hidden" id="share-native">' + icon('share') + 'Partager…</button>' +
     '</div>' +
     '<p class="share-hint">Partage cette annonce sur WhatsApp, Facebook ou ailleurs : ' +
     'la personne verra l’annonce et pourra aussi visiter toutes les autres annonces du site.</p>' +
     '<div class="detail-sticky-bar">' +
-      '<a class="btn btn-primary" href="tel:' + esc(telNumber) + '">📞 Appeler</a>' +
-      '<a class="btn btn-whatsapp" href="https://wa.me/' + esc(waNumber) + '" target="_blank" rel="noopener">WhatsApp</a>' +
-      '<button type="button" class="btn btn-secondary" id="share-sticky">Partager</button>' +
+      '<a class="btn btn-primary" href="tel:' + esc(telNumber) + '">' + icon('phone') + 'Appeler</a>' +
+      '<a class="btn btn-whatsapp" href="https://wa.me/' + esc(waNumber) + '" target="_blank" rel="noopener">' + WHATSAPP_ICON + 'WhatsApp</a>' +
+      '<button type="button" class="btn btn-secondary" id="share-sticky">' + icon('share') + 'Partager</button>' +
     '</div>';
   // Photo principale cliquable en grand, miniatures pour changer de photo.
   const mainPhoto = document.getElementById('detail-main-photo');
@@ -521,6 +573,8 @@ function renderDetail(l) {
       dots.forEach(function (dot, i) {
         dot.classList.toggle('active', i === Number(thumb.dataset.index));
       });
+      const counter = document.getElementById('detail-counter');
+      if (counter) counter.textContent = (Number(thumb.dataset.index) + 1) + '/' + dots.length;
     });
   });
   // Photo d'un article cliquable en grand.
@@ -661,6 +715,7 @@ function addSellItemRow() {
   const row = document.createElement('div');
   row.className = 'sell-item-row';
   row.innerHTML =
+    '<div class="sell-item-head"><strong>Article de la boutique</strong></div>' +
     '<label>Nom de l’article' +
       '<input type="text" class="sell-item-name" maxlength="120" placeholder="Ex. : Sandales">' +
     '</label>' +
@@ -864,21 +919,29 @@ function buildMyListingItem(l, settings) {
     ? '<img class="my-item-photo" src="' + photoSrc(l.photos[0]) + '" alt="">'
     : '<img class="my-item-photo" src="logo.jpg" alt="Mimshach Isoko">';
   let daysText = '';
+  let daysProgressHtml = '';
   if (status === 'live' && l.expires_at) {
     const days = Math.ceil((new Date(l.expires_at).getTime() - Date.now()) / 86400000);
-    if (days > 0) daysText = days + ' jour' + (days > 1 ? 's' : '') + ' restant' + (days > 1 ? 's' : '') + ' • ';
+    if (days > 0) {
+      daysText = days + ' jour' + (days > 1 ? 's' : '') + ' restant' + (days > 1 ? 's' : '') + ' • ';
+      const total = (settings && settings.listing_duration_days) || 30;
+      const pct = Math.max(3, Math.min(100, Math.round((days / total) * 100)));
+      daysProgressHtml = '<div class="days-progress" aria-hidden="true">' +
+        '<div class="days-progress-fill" style="width:' + pct + '%"></div></div>' +
+        '<p class="days-label">' + days + ' jour' + (days > 1 ? 's' : '') + ' restant' + (days > 1 ? 's' : '') + ' en ligne</p>';
+    }
   }
   let html = '<div class="my-item-head">' + photoHtml +
     '<div class="my-item-main">' +
       '<div class="my-item-title-row"><h3>' + esc(l.title) + '</h3>' +
       '<span class="badge ' + STATUS_BADGES[status] + '">' + esc(STATUS_LABELS[status]) + '</span></div>' +
-      '<p><span class="price-badge">' + esc(formatPrice(l.price_fbu)) + '</span></p>' +
+      '<p class="my-item-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
       '<p class="my-item-meta">' + esc(daysText) + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
       '<p class="my-item-meta">Code de l\u2019annonce : <span class="code">' + esc(l.code || '') + '</span></p>' +
       (l.expires_at && status !== 'live'
         ? '<p class="my-item-meta">Expire le ' + esc(new Date(l.expires_at).toLocaleDateString('fr-FR')) + '</p>'
         : '') +
-    '</div></div>';
+    '</div></div>' + daysProgressHtml;
   // Formulaire de déclaration de paiement pour une annonce en attente.
   if (status === 'pending' && settings) {
     html += '<div class="declare-form">' +
@@ -897,7 +960,7 @@ function buildMyListingItem(l, settings) {
   html += '<div class="item-actions">' +
     (status === 'live'
       ? '<a class="btn btn-whatsapp btn-small" href="https://wa.me/?text=' +
-        encodeURIComponent(listingShareText(l)) + '" target="_blank" rel="noopener">Partager sur WhatsApp</a>' +
+        encodeURIComponent(listingShareText(l)) + '" target="_blank" rel="noopener">' + WHATSAPP_ICON + 'Partager sur WhatsApp</a>' +
         '<button class="btn btn-secondary btn-small" data-copy-listing="' + esc(l.id) + '">Copier le lien</button>'
       : '') +
     '<button class="btn btn-secondary btn-small" data-view-listing="' + esc(l.id) + '">Voir l\u2019annonce</button>' +
@@ -962,6 +1025,8 @@ function renderAccountView() {
   document.getElementById('account-user').classList.toggle('hidden', !loggedIn || state.mustChangePassword);
   if (loggedIn && !state.mustChangePassword) {
     document.getElementById('account-name').textContent = state.user.name;
+    const initialEl = document.getElementById('account-initial');
+    if (initialEl) initialEl.textContent = (state.user.name || 'M').trim().charAt(0).toUpperCase();
     document.getElementById('account-phone').textContent = formatPhoneDisplay(state.user.phone);
     document.getElementById('account-admin-badge').classList.toggle('hidden', !state.user.is_admin);
   }
@@ -1107,20 +1172,18 @@ async function loadAdminVisitors() {
     // (il y a 7 jours) à droite (aujourd'hui), comme un graphique.
     const days = (data.days || []).slice().reverse();
     const max = days.reduce(function (m, d) { return Math.max(m, d.uniques || 0); }, 0);
-    let maxUsed = false;
-    const chart = '<div class="visitors-chart">' + days.map(function (d) {
-      const isMax = !maxUsed && max > 0 && d.uniques === max;
-      if (isMax) maxUsed = true;
+    const chart = '<div class="visitors-chart">' + days.map(function (d, idx) {
+      const isToday = idx === days.length - 1;
       const height = max > 0 ? Math.max(4, Math.round((d.uniques / max) * 118)) : 4;
       const dayLabel = new Date(d.date + 'T12:00:00')
         .toLocaleDateString('fr-FR', { weekday: 'short' })
         .replace('.', '');
       const label = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
-      return '<div class="visitor-col" title="' + esc(d.date) + ' : ' + d.uniques +
+      return '<div class="visitor-col' + (isToday ? ' today' : '') + '" title="' + esc(d.date) + ' : ' + d.uniques +
         ' visiteur' + (d.uniques > 1 ? 's' : '') + ', ' + d.visits + ' visite' + (d.visits > 1 ? 's' : '') + '">' +
         '<span class="visitor-value">' + d.uniques + '</span>' +
-        '<div class="visitor-bar' + (isMax ? ' max' : '') + '" style="height:' + height + 'px"></div>' +
-        '<span class="visitor-day">' + esc(label) + '</span>' +
+        '<div class="visitor-bar' + (isToday ? ' today' : '') + '" style="height:' + height + 'px"></div>' +
+        '<span class="visitor-day">' + (isToday ? 'Auj.' : esc(label)) + '</span>' +
       '</div>';
     }).join('') + '</div>';
     const today = (data.days || [])[0];
@@ -1130,6 +1193,18 @@ async function loadAdminVisitors() {
         (today.visits > 1 ? 's' : '') + ').</p>'
       : '';
     listEl.innerHTML = chart + summary;
+    // Cartes statistiques au-dessus du graphique.
+    const statsEl = document.getElementById('admin-stats');
+    if (statsEl) {
+      const total7 = days.reduce(function (sum, d) { return sum + (d.uniques || 0); }, 0);
+      statsEl.innerHTML =
+        '<div class="stat-card"><p class="stat-value orange">' + (today ? today.uniques : 0) + '</p>' +
+          '<p class="stat-label">Visiteurs aujourd’hui</p></div>' +
+        '<div class="stat-card"><p class="stat-value">' + total7 + '</p>' +
+          '<p class="stat-label">Visiteurs sur 7 jours</p></div>' +
+        '<div class="stat-card"><p class="stat-value">' + (today ? today.visits : 0) + '</p>' +
+          '<p class="stat-label">Visites aujourd’hui</p></div>';
+    }
   } catch (err) {
     listEl.innerHTML = '<p class="empty">Impossible de charger les visiteurs.</p>';
   }
@@ -1176,7 +1251,8 @@ async function loadAdminPayments() {
       const sellerName = l.seller_name || (l.seller && l.seller.name) || '';
       const sellerPhone = l.seller_phone || (l.seller && l.seller.phone) || l.phone || '';
       let html = '<h3>' + esc(l.title) + '</h3>' +
-        '<p><strong>' + esc(formatPrice(l.price_fbu)) + '</strong> • ' + esc(l.city || '') + '</p>' +
+        '<p class="my-item-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
+        '<p class="my-item-meta">' + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
         '<p>Vendeur : ' + esc(sellerName) + ' — ' + esc(formatPhoneDisplay(sellerPhone)) + '</p>' +
         '<p>Référence déclarée : <strong>' + esc(l.transaction_ref || '') + '</strong></p>';
       const shot = l.screenshot || (l.payment_screenshot) || null;
@@ -1291,7 +1367,8 @@ async function loadAdminListings() {
       const sellerName = l.seller_name || (l.seller && l.seller.name) || '';
       item.innerHTML = '<h3>' + esc(l.title) + '</h3>' +
         '<p><span class="badge ' + STATUS_BADGES[status] + '">' + esc(STATUS_LABELS[status]) + '</span></p>' +
-        '<p><strong>' + esc(formatPrice(l.price_fbu)) + '</strong> • ' + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
+        '<p class="my-item-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
+        '<p class="my-item-meta">' + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
         (sellerName ? '<p>Vendeur : ' + esc(sellerName) + '</p>' : '') +
         '<p>Code : <span class="code">' + esc(l.code || '') + '</span></p>' +
         '<div class="item-actions">' +

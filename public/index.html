@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Mimshach Isoko — Achetez • Vendez • Évoluez</title>
   <meta name="description" content="Mimshach Isoko, la marketplace pour tout le Burundi : maisons, parcelles, voitures, habits et boutiques. Vendeurs : 10 000 FBu l'annonce pour 30 jours. Acheteurs : gratuit, contact direct.">
   <meta property="og:type" content="website">
@@ -11,26 +11,23 @@
   <meta property="og:description" content="La marketplace pour tout le Burundi. Vendeurs : 10 000 FBu l'annonce pour 30 jours. Acheteurs : gratuit, contact direct.">
   <meta property="og:url" content="https://mimshach-isoko.onrender.com/">
   <meta property="og:image" content="https://mimshach-isoko.onrender.com/logo.jpg">
+  <meta name="theme-color" content="#0d2f66">
   <link rel="icon" type="image/jpeg" href="logo.jpg">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a href="#" class="brand" id="brand-home">
-        <img src="logo.jpg" alt="Logo Mimshach Isoko" class="logo">
-        <span class="brand-text">
-          <span class="brand-name">Mimshach Isoko</span>
-          <span class="brand-slogan">Achetez • Vendez • Évoluez</span>
-        </span>
+  <!-- Barre supérieure fine, toujours visible -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand" id="brand-home" aria-label="Mimshach Isoko — retour à l'accueil">
+        <span class="brand-mark"><img src="logo.jpg" alt="Logo Mimshach Isoko" class="logo"></span>
+        <span class="brand-name">Mimshach Isoko</span>
       </a>
-      <p class="header-scope">🌍 Partout au Burundi</p>
+      <a class="topbar-call" href="tel:+25767304753" aria-label="Appeler l'équipe Mimshach Isoko au 67 304 753">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></svg>
+        <span class="topbar-call-text">67 304 753</span>
+      </a>
     </div>
-    <form id="search-form" class="search-bar" role="search">
-      <span class="search-icon" aria-hidden="true">🔍</span>
-      <input type="search" id="search-q" placeholder="Que cherchez-vous ?" aria-label="Rechercher">
-      <button type="submit" class="search-btn">Rechercher</button>
-    </form>
   </header>
 
   <main class="container">
@@ -39,117 +36,184 @@
 
     <!-- ============ VUE ACCUEIL ============ -->
     <section id="view-home" class="view">
-      <div id="category-chips" class="category-chips" aria-label="Catégories"></div>
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <p class="hero-eyebrow">La marketplace pour tout le Burundi</p>
+        <h1 class="hero-title">Achetez <span class="hero-dot">•</span> Vendez <span class="hero-dot">•</span> Évoluez</h1>
+        <p class="hero-sub">Maisons, parcelles, voitures, habits et boutiques — prix affichés, contact direct avec le vendeur, sans intermédiaire.</p>
+        <form id="search-form" class="search-bar" role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="search-q" placeholder="Que cherchez-vous ?" aria-label="Rechercher">
+          <button type="submit" class="search-btn">Rechercher</button>
+        </form>
+      </div>
 
+      <!-- Bande de confiance -->
+      <div class="trust-strip">
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.58 8.58a2 2 0 0 0 2.83 0l8.58-8.58a2 2 0 0 0 0-2.83z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor"/></svg>
+          <span>Prix affichés, sans surprise</span>
+        </div>
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span>Contact direct avec le vendeur</span>
+        </div>
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Partout au Burundi</span>
+        </div>
+      </div>
+
+      <!-- Catégories -->
+      <div class="section-head">
+        <h2 class="section-title">Catégories</h2>
+      </div>
+      <div id="category-chips" class="category-tiles" aria-label="Catégories"></div>
+
+      <!-- Filtres -->
       <div class="filters">
-        <select id="filter-city" aria-label="Filtrer par ville">
-          <option value="">Toutes les villes</option>
-        </select>
-        <select id="sort-listings" aria-label="Trier les annonces">
-          <option value="recent">Plus récentes</option>
-          <option value="price-asc">Prix croissant</option>
-          <option value="price-desc">Prix décroissant</option>
-        </select>
+        <label class="filter-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <select id="filter-city" aria-label="Filtrer par ville">
+            <option value="">Toutes les villes</option>
+          </select>
+        </label>
+        <label class="filter-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+          <select id="sort-listings" aria-label="Trier les annonces">
+            <option value="recent">Plus récentes</option>
+            <option value="price-asc">Prix croissant</option>
+            <option value="price-desc">Prix décroissant</option>
+          </select>
+        </label>
         <select id="filter-category" class="hidden" aria-label="Filtrer par catégorie">
           <option value="">Toutes les catégories</option>
         </select>
       </div>
 
-      <div class="results-row">
+      <div class="section-head section-head-row">
+        <h2 class="section-title">Annonces récentes</h2>
         <p id="listings-count" class="results-count"></p>
-        <p class="results-note">Vendeur : 10 000 FBu / 30 jours • Acheteur : gratuit</p>
       </div>
+      <p class="results-note">Vendeur : 10 000 FBu / 30 jours &nbsp;•&nbsp; Acheteur : gratuit</p>
 
       <div id="listings-grid" class="grid"></div>
-      <p id="listings-empty" class="empty hidden">Aucune annonce pour le moment. Reviens bientôt, de nouvelles annonces arrivent !</p>
-      <p id="listings-loading" class="loading">Chargement des annonces…</p>
+      <div id="listings-empty" class="empty-state hidden">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8.5 11h5"/></svg>
+        </div>
+        <h3>Aucune annonce trouvée</h3>
+        <p>Essaie un autre mot, une autre ville ou une autre catégorie. De nouvelles annonces arrivent chaque jour !</p>
+        <button type="button" class="btn btn-primary" id="listings-reset">Voir toutes les annonces</button>
+      </div>
+      <div id="listings-loading" class="loading hidden" aria-label="Chargement des annonces"></div>
     </section>
 
     <!-- ============ VUE DÉTAIL ============ -->
     <section id="view-detail" class="view hidden">
-      <button class="round-btn detail-back-btn" id="detail-back" aria-label="Retour à l'accueil">←</button>
+      <button class="round-btn detail-back-btn" id="detail-back" aria-label="Retour à l'accueil">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
       <div id="detail-content"></div>
     </section>
 
     <!-- ============ VUE VENDRE ============ -->
     <section id="view-sell" class="view hidden">
-      <h1>Publier une annonce</h1>
+      <h1 class="page-title">Publier une annonce</h1>
       <p class="view-subtitle" id="sell-subtitle">10 000 FBu pour 30 jours en ligne • Contact direct avec les acheteurs.</p>
-      <div id="sell-login-required" class="hidden">
+      <div id="sell-login-required" class="card-panel hidden">
         <p>Pour publier une annonce, connecte-toi ou crée un compte.</p>
         <button class="btn btn-primary" data-goto="account">Se connecter / Créer un compte</button>
       </div>
       <div id="sell-content" class="hidden">
         <ol class="sell-steps" aria-label="Étapes de publication">
-          <li class="sell-step active"><span>1.</span> Infos</li>
-          <li class="sell-step"><span>2.</span> Photos</li>
-          <li class="sell-step"><span>3.</span> Boutique</li>
-          <li class="sell-step"><span>4.</span> Paiement</li>
+          <li class="sell-step active"><span class="step-circle">1</span><span class="step-label">Infos</span></li>
+          <li class="sell-step"><span class="step-circle">2</span><span class="step-label">Photos</span></li>
+          <li class="sell-step"><span class="step-circle">3</span><span class="step-label">Boutique</span></li>
+          <li class="sell-step"><span class="step-circle">4</span><span class="step-label">Paiement</span></li>
         </ol>
         <form id="sell-form" class="form">
-          <h2 class="form-section-title">1. Informations</h2>
-          <label>Titre de l'annonce *
-            <input type="text" id="sell-title" required maxlength="120" placeholder="Ex. : Chaussures en cuir neuf">
-          </label>
-          <label>Catégorie *
-            <select id="sell-category" required></select>
-          </label>
-          <label>Description *
-            <textarea id="sell-description" required rows="4" placeholder="Décris ton article ou ta maison : état, taille, ce qui est inclus…"></textarea>
-          </label>
-          <label>Prix en FBu *
-            <input type="number" id="sell-price" required min="0" step="1" placeholder="Ex. : 45000">
-          </label>
-          <label>Ville *
-            <input type="text" id="sell-city" required maxlength="80" placeholder="Ex. : Bujumbura">
-          </label>
-          <label>Adresse / quartier
-            <input type="text" id="sell-address" maxlength="160" placeholder="Ex. : Centre ville, Galerie…">
-          </label>
-          <label>Téléphone du vendeur *
-            <input type="tel" id="sell-phone" required placeholder="Ex. : 67 304 753">
-          </label>
+          <section class="form-card">
+            <h2 class="form-section-title">Informations</h2>
+            <p class="form-section-help">Décris ton article clairement : les acheteurs voient le prix, la ville et ton téléphone.</p>
+            <label>Titre de l'annonce *
+              <input type="text" id="sell-title" required maxlength="120" placeholder="Ex. : Chaussures en cuir neuf">
+            </label>
+            <label>Catégorie *
+              <select id="sell-category" required></select>
+            </label>
+            <label>Description *
+              <textarea id="sell-description" required rows="4" placeholder="Décris ton article ou ta maison : état, taille, ce qui est inclus…"></textarea>
+            </label>
+            <div class="form-row">
+              <label>Prix en FBu *
+                <input type="number" id="sell-price" required min="0" step="1" placeholder="Ex. : 45000">
+              </label>
+              <label>Ville *
+                <input type="text" id="sell-city" required maxlength="80" placeholder="Ex. : Bujumbura">
+              </label>
+            </div>
+            <label>Adresse / quartier
+              <input type="text" id="sell-address" maxlength="160" placeholder="Ex. : Centre ville, Galerie…">
+            </label>
+            <label>Téléphone du vendeur *
+              <input type="tel" id="sell-phone" required placeholder="Ex. : 67 304 753">
+            </label>
+          </section>
 
-          <h2 class="form-section-title">2. Photos</h2>
-          <label>Photos (jusqu'à 20)
-            <input type="file" id="sell-photos" accept="image/*" multiple>
-            <span class="hint">Chaque photo doit faire moins de 5 Mo. Les photos sont réduites automatiquement avant l'envoi.</span>
-          </label>
-          <div id="sell-photos-preview" class="photo-preview"></div>
+          <section class="form-card">
+            <h2 class="form-section-title">Photos</h2>
+            <p class="form-section-help">De belles photos vendent plus vite. Jusqu'à 20 photos, moins de 5 Mo chacune — elles sont réduites automatiquement.</p>
+            <label class="upload-area">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span class="upload-title">Ajouter des photos</span>
+              <span class="upload-hint">Appuie ici pour choisir tes photos</span>
+              <input type="file" id="sell-photos" accept="image/*" multiple>
+            </label>
+            <div id="sell-photos-preview" class="photo-preview"></div>
+          </section>
 
-          <h2 class="form-section-title">3. Articles de ma boutique (facultatif)</h2>
-          <div class="sell-items-box">
-            <p class="hint">Petit vendeur ? Ajoute tes articles un par un, avec leur prix et leur photo. Les acheteurs verront le prix de chaque article dans ton annonce. Jusqu'à 20 articles, toujours le même prix pour 30 jours.</p>
+          <section class="form-card">
+            <h2 class="form-section-title">Articles de ma boutique <span class="optional">(facultatif)</span></h2>
+            <p class="form-section-help">Petit vendeur ? Ajoute tes articles un par un, avec leur prix et leur photo. Les acheteurs verront le prix de chaque article dans ton annonce. Jusqu'à 20 articles, toujours le même prix pour 30 jours.</p>
             <div id="sell-items-list"></div>
-            <button type="button" class="btn btn-secondary" id="sell-add-item-btn">＋ Ajouter un article</button>
-          </div>
+            <button type="button" class="btn btn-secondary btn-block" id="sell-add-item-btn">＋ Ajouter un article</button>
+          </section>
 
-          <h2 class="form-section-title">4. Paiement</h2>
-          <p class="hint sell-payment-hint">Après avoir créé l'annonce, tu paieras par Lumicash au numéro de la plateforme, puis tu déclareras la référence de transaction reçue par SMS. Ton annonce sera publiée après vérification.</p>
-          <button type="submit" class="btn btn-primary btn-block">Créer l'annonce</button>
+          <section class="form-card form-card-payment">
+            <h2 class="form-section-title">Paiement</h2>
+            <p class="form-section-help sell-payment-hint">Après avoir créé l'annonce, tu paieras par <strong>Lumicash</strong> au numéro de la plateforme, puis tu déclareras la <strong>référence de transaction reçue par SMS</strong>. Ton annonce sera publiée après vérification.</p>
+          </section>
+
+          <div class="sell-submit-bar">
+            <button type="submit" class="btn btn-primary btn-block btn-large">Créer l'annonce</button>
+          </div>
         </form>
 
         <!-- Étapes de paiement après création -->
         <div id="sell-payment-info" class="payment-box hidden">
           <h2>Annonce créée ! Il reste le paiement.</h2>
-          <p>Code de ton annonce : <strong id="pay-code" class="code"></strong></p>
-          <p>Montant à payer : <strong id="pay-amount"></strong></p>
-          <p>Numéro de la plateforme : <strong id="pay-phone"></strong></p>
+          <div class="payment-facts">
+            <p><span>Code de ton annonce</span><strong id="pay-code" class="code"></strong></p>
+            <p><span>Montant à payer</span><strong id="pay-amount"></strong></p>
+            <p><span>Numéro de la plateforme</span><strong id="pay-phone"></strong></p>
+          </div>
           <ol class="steps">
             <li id="pay-step-1"></li>
-            <li>Reviens ici et déclare ta référence de transaction (le code reçu par SMS après le paiement). Attention : cette référence Lumicash n'est pas le code de ton annonce.</li>
+            <li>Reviens ici et déclare ta <strong>référence de transaction</strong> (le code reçu par SMS après le paiement). Attention : cette référence Lumicash n'est pas le code de ton annonce.</li>
           </ol>
-          <button class="btn btn-primary" id="pay-declare-btn">Déclarer mon paiement</button>
-          <button class="btn btn-secondary" id="pay-my-listings-btn">Voir mes annonces</button>
+          <button class="btn btn-primary btn-block" id="pay-declare-btn">Déclarer mon paiement</button>
+          <button class="btn btn-secondary btn-block" id="pay-my-listings-btn">Voir mes annonces</button>
         </div>
       </div>
     </section>
 
     <!-- ============ VUE MES ANNONCES ============ -->
     <section id="view-my-listings" class="view hidden">
-      <h1>Mes annonces</h1>
+      <h1 class="page-title">Mes annonces</h1>
       <p class="view-subtitle" id="my-listings-count"></p>
-      <div id="my-login-required" class="hidden">
+      <div id="my-login-required" class="card-panel hidden">
         <p>Connecte-toi pour voir tes annonces.</p>
         <button class="btn btn-primary" data-goto="account">Se connecter / Créer un compte</button>
       </div>
@@ -161,12 +225,12 @@
 
     <!-- ============ VUE COMPTE ============ -->
     <section id="view-account" class="view hidden">
-      <h1>Mon compte</h1>
+      <h1 class="page-title">Mon compte</h1>
 
       <!-- Changement de mot de passe forcé (mot de passe temporaire) -->
-      <div id="force-password" class="hidden">
+      <div id="force-password" class="card-panel hidden">
         <p class="notice">C'est ta première connexion avec un mot de passe temporaire. Choisis un nouveau mot de passe.</p>
-        <form id="force-password-form" class="form">
+        <form id="force-password-form" class="form form-flat">
           <label>Mot de passe temporaire *
             <input type="password" id="force-current" required autocomplete="current-password">
           </label>
@@ -188,7 +252,7 @@
             <label>Mot de passe *
               <input type="password" id="login-password" required autocomplete="current-password">
             </label>
-            <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+            <button type="submit" class="btn btn-primary btn-block btn-large">Se connecter</button>
           </form>
           <p><button class="btn btn-link" id="forgot-link">Mot de passe oublié ?</button></p>
           <form id="forgot-form" class="form form-flat hidden">
@@ -202,6 +266,7 @@
 
         <div class="auth-block">
           <h2>Créer un compte</h2>
+          <p class="form-section-help">Un compte te permet de publier tes annonces et de suivre tes paiements.</p>
           <form id="register-form" class="form form-flat">
             <label>Nom complet *
               <input type="text" id="register-name" required maxlength="120" placeholder="Ex. : Niyonizigiye Gautier" autocomplete="name">
@@ -212,7 +277,7 @@
             <label>Mot de passe *
               <input type="password" id="register-password" required minlength="4" autocomplete="new-password">
             </label>
-            <button type="submit" class="btn btn-primary btn-block">Créer mon compte</button>
+            <button type="submit" class="btn btn-primary btn-block btn-large">Créer mon compte</button>
           </form>
         </div>
       </div>
@@ -220,12 +285,13 @@
       <!-- Connecté -->
       <div id="account-user" class="hidden">
         <div class="profile-card">
-          <img src="logo.jpg" alt="" class="profile-avatar">
+          <div class="profile-avatar" id="account-initial" aria-hidden="true">M</div>
           <div class="profile-info">
             <p class="profile-name"><strong id="account-name"></strong></p>
             <p class="profile-phone" id="account-phone"></p>
             <p><span id="account-admin-badge" class="badge badge-admin hidden">Admin</span></p>
           </div>
+          <img src="logo.jpg" alt="" class="profile-logo">
         </div>
 
         <div class="auth-block">
@@ -247,7 +313,9 @@
 
     <!-- ============ VUE ADMIN ============ -->
     <section id="view-admin" class="view hidden">
-      <h1>Tableau de bord Admin <span class="badge badge-admin">Accès réservé</span></h1>
+      <h1 class="page-title">Tableau de bord Admin <span class="badge badge-admin">Accès réservé</span></h1>
+
+      <div id="admin-stats" class="admin-stats"></div>
 
       <div class="admin-block">
         <div class="admin-block-head">
@@ -298,29 +366,56 @@
 
   <!-- Visionneuse photo en grand -->
   <div id="lightbox" class="lightbox hidden" role="dialog" aria-label="Photo en grand">
-    <button class="lightbox-close" id="lightbox-close" aria-label="Fermer">✕</button>
+    <button class="lightbox-close" id="lightbox-close" aria-label="Fermer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
     <img id="lightbox-img" src="" alt="Photo agrandie">
   </div>
 
   <footer class="site-footer">
-    <div class="footer-contact">
-      <p class="footer-contact-title">Une question, besoin d’assistance ou une suggestion ?</p>
-      <p>Contactez l’équipe Mimshach Isoko au <strong>67 304 753</strong></p>
-      <div class="footer-contact-actions">
-        <a class="btn btn-primary" href="tel:+25767304753">Appeler</a>
-        <a class="btn btn-whatsapp" href="https://wa.me/25767304753?text=Bonjour%20Mimshach%20Isoko%2C%20j%27ai%20une%20question." target="_blank" rel="noopener">WhatsApp</a>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark brand-mark-footer"><img src="logo.jpg" alt="Logo Mimshach Isoko"></span>
+        <div>
+          <p class="footer-name">Mimshach Isoko</p>
+          <p class="footer-slogan">Achetez • Vendez • Évoluez</p>
+        </div>
       </div>
+      <div class="footer-contact">
+        <p class="footer-contact-title">Une question, besoin d’assistance ou une suggestion ?</p>
+        <p>Contactez l’équipe Mimshach Isoko au <strong>67 304 753</strong></p>
+        <div class="footer-contact-actions">
+          <a class="btn btn-primary" href="tel:+25767304753">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></svg>
+            Appeler</a>
+          <a class="btn btn-whatsapp" href="https://wa.me/25767304753?text=Bonjour%20Mimshach%20Isoko%2C%20j%27ai%20une%20question." target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.87 1.22 3.07c.15.2 2.1 3.21 5.1 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.89.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.9-9.88a9.82 9.82 0 0 1 6.99 2.9 9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.88-9.9 9.88m8.42-18.3A11.8 11.8 0 0 0 12.04 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.48-8.42"/></svg>
+            WhatsApp</a>
+        </div>
+      </div>
+      <p class="footer-small">© 2026 Mimshach Isoko — Achetez • Vendez • Évoluez<br>La marketplace pour tout le Burundi</p>
     </div>
-    <p>Mimshach Isoko — Achetez • Vendez • Évoluez — Partout au Burundi</p>
   </footer>
 
   <!-- Navigation basse (style application) -->
   <nav class="bottom-nav" id="main-nav" aria-label="Navigation principale">
-    <button class="nav-btn active" data-view="home"><span class="nav-icon" aria-hidden="true">🏠</span><span>Accueil</span></button>
-    <button class="nav-btn nav-btn-sell" data-view="sell"><span class="nav-sell-circle" aria-hidden="true">＋</span><span>Vendre</span></button>
-    <button class="nav-btn" data-view="my-listings"><span class="nav-icon" aria-hidden="true">📋</span><span>Mes annonces</span></button>
-    <button class="nav-btn" data-view="account"><span class="nav-icon" aria-hidden="true">👤</span><span>Compte</span></button>
-    <button class="nav-btn hidden" data-view="admin" id="nav-admin"><span class="nav-icon" aria-hidden="true">🛡️</span><span>Admin</span></button>
+    <button class="nav-btn active" data-view="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+      <span>Accueil</span></button>
+    <button class="nav-btn" data-view="my-listings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+      <span>Mes annonces</span></button>
+    <button class="nav-btn nav-btn-sell" data-view="sell" aria-label="Vendre">
+      <span class="nav-sell-circle" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </span>
+      <span>Vendre</span></button>
+    <button class="nav-btn" data-view="account">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Compte</span></button>
+    <button class="nav-btn hidden" data-view="admin" id="nav-admin">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+      <span>Admin</span></button>
   </nav>
 
   <script src="app.js"></script>
