@@ -24,17 +24,14 @@
           <span class="brand-slogan">Achetez • Vendez • Évoluez</span>
         </span>
       </a>
-      <p class="header-scope">Partout au Burundi</p>
+      <p class="header-scope">🌍 Partout au Burundi</p>
     </div>
+    <form id="search-form" class="search-bar" role="search">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input type="search" id="search-q" placeholder="Que cherchez-vous ?" aria-label="Rechercher">
+      <button type="submit" class="search-btn">Rechercher</button>
+    </form>
   </header>
-
-  <nav class="main-nav" id="main-nav">
-    <button class="nav-btn active" data-view="home">Accueil</button>
-    <button class="nav-btn" data-view="sell">Vendre</button>
-    <button class="nav-btn" data-view="my-listings">Mes annonces</button>
-    <button class="nav-btn" data-view="account">Compte</button>
-    <button class="nav-btn hidden" data-view="admin" id="nav-admin">Admin</button>
-  </nav>
 
   <main class="container">
     <!-- Message global (erreurs / succès) -->
@@ -42,55 +39,57 @@
 
     <!-- ============ VUE ACCUEIL ============ -->
     <section id="view-home" class="view">
-      <div class="hero">
-        <div class="hero-text">
-          <h1>Annonces au Burundi</h1>
-          <p class="hero-sub">Achetez et vendez partout au Burundi. Le vendeur paie 10 000 FBu par annonce, l'acheteur ne paie rien.</p>
-          <div class="hero-actions">
-            <button class="btn btn-cta" data-goto="sell">Publier une annonce</button>
-            <a class="btn btn-hero-ghost" href="#listings-grid">Voir les annonces</a>
-          </div>
-        </div>
-        <div class="hero-stats">
-          <div class="hero-stat"><strong>10 000 FBu</strong><span>par annonce</span></div>
-          <div class="hero-stat"><strong>30 jours</strong><span>en ligne</span></div>
-          <div class="hero-stat"><strong>0 FBu</strong><span>pour l'acheteur</span></div>
-        </div>
-      </div>
+      <div id="category-chips" class="category-chips" aria-label="Catégories"></div>
 
-      <form id="search-form" class="filters">
-        <input type="search" id="search-q" placeholder="Rechercher (titre, description)…" aria-label="Rechercher">
+      <div class="filters">
         <select id="filter-city" aria-label="Filtrer par ville">
           <option value="">Toutes les villes</option>
         </select>
-        <select id="filter-category" aria-label="Filtrer par catégorie">
+        <select id="sort-listings" aria-label="Trier les annonces">
+          <option value="recent">Plus récentes</option>
+          <option value="price-asc">Prix croissant</option>
+          <option value="price-desc">Prix décroissant</option>
+        </select>
+        <select id="filter-category" class="hidden" aria-label="Filtrer par catégorie">
           <option value="">Toutes les catégories</option>
         </select>
-        <button type="submit" class="btn btn-primary">Rechercher</button>
-      </form>
+      </div>
+
+      <div class="results-row">
+        <p id="listings-count" class="results-count"></p>
+        <p class="results-note">Vendeur : 10 000 FBu / 30 jours • Acheteur : gratuit</p>
+      </div>
 
       <div id="listings-grid" class="grid"></div>
-      <p id="listings-empty" class="empty hidden">Aucune annonce pour le moment.</p>
+      <p id="listings-empty" class="empty hidden">Aucune annonce pour le moment. Reviens bientôt, de nouvelles annonces arrivent !</p>
       <p id="listings-loading" class="loading">Chargement des annonces…</p>
     </section>
 
     <!-- ============ VUE DÉTAIL ============ -->
     <section id="view-detail" class="view hidden">
-      <button class="btn btn-link" id="detail-back">← Retour à l'accueil</button>
+      <button class="round-btn detail-back-btn" id="detail-back" aria-label="Retour à l'accueil">←</button>
       <div id="detail-content"></div>
     </section>
 
     <!-- ============ VUE VENDRE ============ -->
     <section id="view-sell" class="view hidden">
       <h1>Publier une annonce</h1>
+      <p class="view-subtitle" id="sell-subtitle">10 000 FBu pour 30 jours en ligne • Contact direct avec les acheteurs.</p>
       <div id="sell-login-required" class="hidden">
         <p>Pour publier une annonce, connecte-toi ou crée un compte.</p>
         <button class="btn btn-primary" data-goto="account">Se connecter / Créer un compte</button>
       </div>
       <div id="sell-content" class="hidden">
+        <ol class="sell-steps" aria-label="Étapes de publication">
+          <li class="sell-step active"><span>1.</span> Infos</li>
+          <li class="sell-step"><span>2.</span> Photos</li>
+          <li class="sell-step"><span>3.</span> Boutique</li>
+          <li class="sell-step"><span>4.</span> Paiement</li>
+        </ol>
         <form id="sell-form" class="form">
+          <h2 class="form-section-title">1. Informations</h2>
           <label>Titre de l'annonce *
-            <input type="text" id="sell-title" required maxlength="120" placeholder="Ex. : Frigo en bon état">
+            <input type="text" id="sell-title" required maxlength="120" placeholder="Ex. : Chaussures en cuir neuf">
           </label>
           <label>Catégorie *
             <select id="sell-category" required></select>
@@ -99,30 +98,34 @@
             <textarea id="sell-description" required rows="4" placeholder="Décris ton article ou ta maison : état, taille, ce qui est inclus…"></textarea>
           </label>
           <label>Prix en FBu *
-            <input type="number" id="sell-price" required min="0" step="1" placeholder="Ex. : 150000">
+            <input type="number" id="sell-price" required min="0" step="1" placeholder="Ex. : 45000">
           </label>
           <label>Ville *
             <input type="text" id="sell-city" required maxlength="80" placeholder="Ex. : Bujumbura">
           </label>
           <label>Adresse / quartier
-            <input type="text" id="sell-address" maxlength="160" placeholder="Ex. : Rohero, avenue…">
+            <input type="text" id="sell-address" maxlength="160" placeholder="Ex. : Centre ville, Galerie…">
           </label>
           <label>Téléphone du vendeur *
             <input type="tel" id="sell-phone" required placeholder="Ex. : 67 304 753">
           </label>
+
+          <h2 class="form-section-title">2. Photos</h2>
           <label>Photos (jusqu'à 20)
             <input type="file" id="sell-photos" accept="image/*" multiple>
             <span class="hint">Chaque photo doit faire moins de 5 Mo. Les photos sont réduites automatiquement avant l'envoi.</span>
           </label>
           <div id="sell-photos-preview" class="photo-preview"></div>
 
+          <h2 class="form-section-title">3. Articles de ma boutique (facultatif)</h2>
           <div class="sell-items-box">
-            <p class="sell-items-title">Articles de ma boutique (facultatif)</p>
-            <p class="hint">Petit vendeur ? Ajoute tes articles un par un, avec leur prix et leur photo. Les acheteurs verront le prix de chaque article dans ton annonce. Jusqu'à 20 articles, toujours 10 000 FBu pour 30 jours.</p>
+            <p class="hint">Petit vendeur ? Ajoute tes articles un par un, avec leur prix et leur photo. Les acheteurs verront le prix de chaque article dans ton annonce. Jusqu'à 20 articles, toujours le même prix pour 30 jours.</p>
             <div id="sell-items-list"></div>
             <button type="button" class="btn btn-secondary" id="sell-add-item-btn">＋ Ajouter un article</button>
           </div>
 
+          <h2 class="form-section-title">4. Paiement</h2>
+          <p class="hint sell-payment-hint">Après avoir créé l'annonce, tu paieras par Lumicash au numéro de la plateforme, puis tu déclareras la référence de transaction reçue par SMS. Ton annonce sera publiée après vérification.</p>
           <button type="submit" class="btn btn-primary btn-block">Créer l'annonce</button>
         </form>
 
@@ -134,7 +137,7 @@
           <p>Numéro de la plateforme : <strong id="pay-phone"></strong></p>
           <ol class="steps">
             <li id="pay-step-1"></li>
-            <li>Reviens ici et déclare ta référence de transaction (le code reçu par SMS après le paiement).</li>
+            <li>Reviens ici et déclare ta référence de transaction (le code reçu par SMS après le paiement). Attention : cette référence Lumicash n'est pas le code de ton annonce.</li>
           </ol>
           <button class="btn btn-primary" id="pay-declare-btn">Déclarer mon paiement</button>
           <button class="btn btn-secondary" id="pay-my-listings-btn">Voir mes annonces</button>
@@ -145,6 +148,7 @@
     <!-- ============ VUE MES ANNONCES ============ -->
     <section id="view-my-listings" class="view hidden">
       <h1>Mes annonces</h1>
+      <p class="view-subtitle" id="my-listings-count"></p>
       <div id="my-login-required" class="hidden">
         <p>Connecte-toi pour voir tes annonces.</p>
         <button class="btn btn-primary" data-goto="account">Se connecter / Créer un compte</button>
@@ -177,7 +181,7 @@
       <div id="account-guest" class="hidden">
         <div class="auth-block">
           <h2>Se connecter</h2>
-          <form id="login-form" class="form">
+          <form id="login-form" class="form form-flat">
             <label>Téléphone *
               <input type="tel" id="login-phone" required placeholder="Ex. : 67 304 753" autocomplete="tel">
             </label>
@@ -187,7 +191,7 @@
             <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
           </form>
           <p><button class="btn btn-link" id="forgot-link">Mot de passe oublié ?</button></p>
-          <form id="forgot-form" class="form hidden">
+          <form id="forgot-form" class="form form-flat hidden">
             <label>Ton numéro de téléphone *
               <input type="tel" id="forgot-phone" required placeholder="Ex. : 67 304 753">
             </label>
@@ -198,7 +202,7 @@
 
         <div class="auth-block">
           <h2>Créer un compte</h2>
-          <form id="register-form" class="form">
+          <form id="register-form" class="form form-flat">
             <label>Nom complet *
               <input type="text" id="register-name" required maxlength="120" placeholder="Ex. : Niyonizigiye Gautier" autocomplete="name">
             </label>
@@ -215,13 +219,18 @@
 
       <!-- Connecté -->
       <div id="account-user" class="hidden">
-        <p>Nom : <strong id="account-name"></strong></p>
-        <p>Téléphone : <strong id="account-phone"></strong></p>
-        <p><span id="account-admin-badge" class="badge badge-admin hidden">Admin</span></p>
+        <div class="profile-card">
+          <img src="logo.jpg" alt="" class="profile-avatar">
+          <div class="profile-info">
+            <p class="profile-name"><strong id="account-name"></strong></p>
+            <p class="profile-phone" id="account-phone"></p>
+            <p><span id="account-admin-badge" class="badge badge-admin hidden">Admin</span></p>
+          </div>
+        </div>
 
         <div class="auth-block">
           <h2>Changer le mot de passe</h2>
-          <form id="change-password-form" class="form">
+          <form id="change-password-form" class="form form-flat">
             <label>Mot de passe actuel *
               <input type="password" id="change-current" required autocomplete="current-password">
             </label>
@@ -232,37 +241,27 @@
           </form>
         </div>
 
-        <button class="btn btn-danger" id="logout-btn">Se déconnecter</button>
+        <button class="btn btn-danger btn-block" id="logout-btn">Se déconnecter</button>
       </div>
     </section>
 
     <!-- ============ VUE ADMIN ============ -->
     <section id="view-admin" class="view hidden">
-      <h1>Administration</h1>
+      <h1>Tableau de bord Admin <span class="badge badge-admin">Accès réservé</span></h1>
 
       <div class="admin-block">
-        <h2>Visiteurs par jour</h2>
+        <div class="admin-block-head">
+          <h2>Visiteurs par jour</h2>
+          <span class="admin-block-note">7 derniers jours</span>
+        </div>
         <div id="admin-visitors-list"></div>
       </div>
 
       <div class="admin-block">
-        <h2>Réglages</h2>
-        <form id="admin-settings-form" class="form">
-          <label>Frais par annonce (FBu) *
-            <input type="number" id="settings-fee" required min="0" step="1">
-          </label>
-          <label>Durée d'une annonce (jours) *
-            <input type="number" id="settings-duration" required min="1" step="1">
-          </label>
-          <label>Numéro de la plateforme *
-            <input type="tel" id="settings-phone" required>
-          </label>
-          <button type="submit" class="btn btn-primary">Enregistrer</button>
-        </form>
-      </div>
-
-      <div class="admin-block">
-        <h2>Paiements à vérifier</h2>
+        <div class="admin-block-head">
+          <h2>Paiements à vérifier</h2>
+          <span class="badge badge-pending hidden" id="admin-payments-count"></span>
+        </div>
         <div id="admin-payments-list"></div>
         <p id="admin-payments-empty" class="empty hidden">Aucun paiement à vérifier.</p>
       </div>
@@ -277,6 +276,22 @@
         <h2>Toutes les annonces</h2>
         <div id="admin-listings-list" class="my-list"></div>
         <p id="admin-listings-empty" class="empty hidden">Aucune annonce.</p>
+      </div>
+
+      <div class="admin-block">
+        <h2>Réglages</h2>
+        <form id="admin-settings-form" class="form form-flat">
+          <label>Frais par annonce (FBu) *
+            <input type="number" id="settings-fee" required min="0" step="1">
+          </label>
+          <label>Durée d'une annonce (jours) *
+            <input type="number" id="settings-duration" required min="1" step="1">
+          </label>
+          <label>Numéro de la plateforme *
+            <input type="tel" id="settings-phone" required>
+          </label>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </form>
       </div>
     </section>
   </main>
@@ -299,73 +314,14 @@
     <p>Mimshach Isoko — Achetez • Vendez • Évoluez — Partout au Burundi</p>
   </footer>
 
-  <script>
-  /* Décoration des cartes : pastille de couleur par catégorie (design uniquement).
-     Ne change ni les données ni les appels API : on ajoute seulement une classe
-     et une pastille colorée sur les cartes déjà affichées par app.js. */
-  (function () {
-    var CATEGORY_CLASSES = {
-      'Location de maisons': 'cat-location',
-      'Maisons à vendre': 'cat-maisons',
-      'Parcelles à vendre': 'cat-parcelles',
-      'Électroménager': 'cat-electro',
-      'Habits': 'cat-habits',
-      'Autres': 'cat-autres'
-    };
-    function categoryClass(text) {
-      var found = null;
-      Object.keys(CATEGORY_CLASSES).forEach(function (cat) {
-        if ((text || '').indexOf(cat) !== -1) found = CATEGORY_CLASSES[cat];
-      });
-      return found;
-    }
-    function decorateCards() {
-      document.querySelectorAll('#listings-grid .card').forEach(function (card) {
-        if (card.dataset.catDone) return;
-        var meta = card.querySelector('.card-meta');
-        if (!meta) return;
-        var cls = categoryClass(meta.textContent);
-        if (!cls) return;
-        card.classList.add(cls);
-        var body = card.querySelector('.card-body');
-        if (body && !body.querySelector('.cat-chip')) {
-          var chip = document.createElement('span');
-          chip.className = 'cat-chip';
-          chip.textContent = (meta.textContent.split('•').pop() || '').trim();
-          body.insertBefore(chip, body.firstChild);
-        }
-        card.dataset.catDone = '1';
-      });
-    }
-    function decorateDetail() {
-      var content = document.getElementById('detail-content');
-      if (!content || content.dataset.catDone) return;
-      var paras = content.querySelectorAll('.detail-info p');
-      for (var i = 0; i < paras.length; i++) {
-        var p = paras[i];
-        if (p.textContent.indexOf('Catégorie') === 0) {
-          var cls = categoryClass(p.textContent);
-          if (!cls) return;
-          var chip = document.createElement('span');
-          chip.className = 'cat-chip cat-chip-inline ' + cls;
-          chip.textContent = p.textContent.replace('Catégorie :', '').trim();
-          p.insertBefore(chip, p.firstChild);
-          content.dataset.catDone = '1';
-          return;
-        }
-      }
-    }
-    function decorateAll() { decorateCards(); decorateDetail(); }
-    if ('MutationObserver' in window) {
-      var observer = new MutationObserver(decorateAll);
-      var grid = document.getElementById('listings-grid');
-      var detail = document.getElementById('detail-content');
-      if (grid) observer.observe(grid, { childList: true, subtree: true });
-      if (detail) observer.observe(detail, { childList: true, subtree: true });
-    }
-    decorateAll();
-  })();
-  </script>
+  <!-- Navigation basse (style application) -->
+  <nav class="bottom-nav" id="main-nav" aria-label="Navigation principale">
+    <button class="nav-btn active" data-view="home"><span class="nav-icon" aria-hidden="true">🏠</span><span>Accueil</span></button>
+    <button class="nav-btn nav-btn-sell" data-view="sell"><span class="nav-sell-circle" aria-hidden="true">＋</span><span>Vendre</span></button>
+    <button class="nav-btn" data-view="my-listings"><span class="nav-icon" aria-hidden="true">📋</span><span>Mes annonces</span></button>
+    <button class="nav-btn" data-view="account"><span class="nav-icon" aria-hidden="true">👤</span><span>Compte</span></button>
+    <button class="nav-btn hidden" data-view="admin" id="nav-admin"><span class="nav-icon" aria-hidden="true">🛡️</span><span>Admin</span></button>
+  </nav>
 
   <script src="app.js"></script>
 </body>

@@ -17,6 +17,37 @@ const CATEGORIES = [
   'Autres'
 ];
 
+// Icône et couleur de chaque catégorie (pastilles de l'accueil et des cartes).
+const CATEGORY_META = {
+  'Location de maisons': { icon: '🏠', cls: 'cat-location' },
+  'Maisons à vendre': { icon: '🏡', cls: 'cat-maisons' },
+  'Parcelles à vendre': { icon: '🌍', cls: 'cat-parcelles' },
+  'Électroménager': { icon: '🧊', cls: 'cat-electro' },
+  'Habits': { icon: '👕', cls: 'cat-habits' },
+  'Autres': { icon: '🛍️', cls: 'cat-autres' }
+};
+
+function categoryMeta(cat) {
+  return CATEGORY_META[cat] || { icon: '🛍️', cls: 'cat-autres' };
+}
+
+// « Publié il y a X » en français simple, à partir d'une date ISO.
+function timeAgoFr(iso) {
+  if (!iso) return '';
+  const then = new Date(iso).getTime();
+  if (isNaN(then)) return '';
+  const diff = Date.now() - then;
+  const minutes = Math.floor(diff / 60000);
+  if (minutes < 1) return 'Publié à l\u2019instant';
+  if (minutes < 60) return 'Publié il y a ' + minutes + ' minute' + (minutes > 1 ? 's' : '');
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return 'Publié il y a ' + hours + ' heure' + (hours > 1 ? 's' : '');
+  const days = Math.floor(hours / 24);
+  if (days < 30) return 'Publié il y a ' + days + ' jour' + (days > 1 ? 's' : '');
+  const months = Math.floor(days / 30);
+  return 'Publié il y a ' + months + ' mois';
+}
+
 // Clé du token d'authentification dans localStorage.
 const TOKEN_KEY = 'mimshach_token';
 // Taille maximale d'une photo avant envoi : 5 Mo.
@@ -225,9 +256,53 @@ CATEGORIES.forEach(function (cat) {
   filterCategory.appendChild(opt);
 });
 
+// Pastilles de catégories défilantes : « Tout voir » + les 6 catégories.
+// Elles pilotent le même filtre que la liste déroulante (gardée cachée).
+const categoryChips = document.getElementById('category-chips');
+function buildCategoryChips() {
+  categoryChips.innerHTML = '';
+  const all = document.createElement('button');
+  all.type = 'button';
+  all.className = 'cat-filter-chip';
+  all.dataset.category = '';
+  all.innerHTML = '<span class="chip-icon" aria-hidden="true">▦</span>Tout voir';
+  categoryChips.appendChild(all);
+  CATEGORIES.forEach(function (cat) {
+    const meta = categoryMeta(cat);
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'cat-filter-chip ' + meta.cls;
+    chip.dataset.category = cat;
+    chip.innerHTML = '<span class="chip-icon" aria-hidden="true">' + meta.icon + '</span>' + esc(cat);
+    categoryChips.appendChild(chip);
+  });
+  categoryChips.querySelectorAll('.cat-filter-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      filterCategory.value = chip.dataset.category;
+      syncCategoryChips();
+      loadListings();
+    });
+  });
+  syncCategoryChips();
+}
+function syncCategoryChips() {
+  categoryChips.querySelectorAll('.cat-filter-chip').forEach(function (chip) {
+    chip.classList.toggle('active', chip.dataset.category === filterCategory.value);
+  });
+}
+buildCategoryChips();
+
 document.getElementById('search-form').addEventListener('submit', function (e) {
   e.preventDefault();
-  loadListings();
+  if (state.currentView !== 'home') showView('home');
+  else loadListings();
+});
+filterCity.addEventListener('change', loadListings);
+
+// Tri côté client sur les annonces déjà chargées (plus récentes / prix).
+let lastListings = [];
+document.getElementById('sort-listings').addEventListener('change', function () {
+  renderListings(lastListings);
 });
 
 async function loadListings() {
@@ -254,7 +329,8 @@ async function loadListings() {
     if (previousCity && (data.cities || []).indexOf(previousCity) !== -1) {
       filterCity.value = previousCity;
     }
-    renderListings(data.listings || []);
+    lastListings = data.listings || [];
+    renderListings(lastListings);
   } catch (err) {
     listingsLoading.classList.add('hidden');
     showFlash(err.message, 'error');
@@ -263,12 +339,23 @@ async function loadListings() {
 
 function renderListings(listings) {
   listingsGrid.innerHTML = '';
+  const countEl = document.getElementById('listings-count');
+  if (countEl) {
+    countEl.textContent = listings.length
+      ? listings.length + ' annonce' + (listings.length > 1 ? 's' : '')
+      : '';
+  }
   if (!listings.length) {
     listingsEmpty.classList.remove('hidden');
     return;
   }
   listingsEmpty.classList.add('hidden');
-  listings.forEach(function (l) {
+  // Tri choisi par le visiteur, sans nouvel appel au serveur.
+  const sort = document.getElementById('sort-listings').value;
+  const sorted = listings.slice();
+  if (sort === 'price-asc') sorted.sort(function (a, b) { return Number(a.price_fbu) - Number(b.price_fbu); });
+  else if (sort === 'price-desc') sorted.sort(function (a, b) { return Number(b.price_fbu) - Number(a.price_fbu); });
+  sorted.forEach(function (l) {
     const card = document.createElement('article');
     card.className = 'card';
     let photoHtml;
@@ -277,11 +364,13 @@ function renderListings(listings) {
     } else {
       photoHtml = '<div class="card-photo-placeholder"><img src="logo.jpg" alt="Mimshach Isoko"></div>';
     }
+    const meta = categoryMeta(l.category);
     card.innerHTML = photoHtml +
       '<div class="card-body">' +
+        '<span class="cat-chip ' + meta.cls + '">' + meta.icon + ' ' + esc(l.category || '') + '</span>' +
         '<h2 class="card-title">' + esc(l.title) + '</h2>' +
-        '<p class="card-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
-        '<p class="card-meta">' + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
+        '<span class="price-badge">' + esc(formatPrice(l.price_fbu)) + '</span>' +
+        '<p class="card-meta">📍 ' + esc(l.city || '') + '</p>' +
       '</div>';
     card.addEventListener('click', function () { showDetail(l.id); });
     listingsGrid.appendChild(card);
@@ -342,22 +431,33 @@ function renderDetail(l) {
   const phone = l.phone || '';
   const waNumber = phoneForWhatsApp(phone);
   const telNumber = '+257' + normalizePhone(phone);
-  let photosHtml = '';
-  if (l.photos && l.photos.length) {
-    photosHtml = '<div class="detail-photos"><img class="detail-photo" id="detail-main-photo" src="' +
-      photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '"></div>';
+  const hasPhotos = l.photos && l.photos.length;
+  let photosHtml = '<div class="detail-photo-wrap">' +
+    '<button type="button" class="round-btn detail-share-round" id="share-round" aria-label="Partager cette annonce">↗</button>';
+  if (hasPhotos) {
+    photosHtml += '<img class="detail-photo" id="detail-main-photo" src="' +
+      photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '">';
     if (l.photos.length > 1) {
-      photosHtml += '<div class="detail-thumbs">' + l.photos.map(function (p, i) {
-        return '<img src="' + photoSrc(p) + '" alt="Photo ' + (i + 1) + '" data-src="' + photoSrc(p) + '">';
-      }).join('') + '</div>';
+      photosHtml += '<div class="detail-dots" id="detail-dots">' +
+        l.photos.map(function (ph, i) {
+          return '<span class="detail-dot' + (i === 0 ? ' active' : '') + '"></span>';
+        }).join('') + '</div>';
     }
   } else {
-    photosHtml = '<div class="detail-photos"><img class="detail-photo" src="logo.jpg" alt="Mimshach Isoko"></div>';
+    photosHtml += '<img class="detail-photo" src="logo.jpg" alt="Mimshach Isoko">';
+  }
+  photosHtml += '</div>';
+  if (hasPhotos && l.photos.length > 1) {
+    photosHtml += '<div class="detail-thumbs">' + l.photos.map(function (ph, i) {
+      return '<img src="' + photoSrc(ph) + '" alt="Photo ' + (i + 1) + '"' +
+        (i === 0 ? ' class="active"' : '') + ' data-index="' + i + '" data-src="' + photoSrc(ph) + '">';
+    }).join('') + '</div>';
   }
   // Articles de boutique : photo, nom et prix de chaque article.
   let itemsHtml = '';
   if (l.items && l.items.length) {
     itemsHtml = '<div class="detail-items"><h2>Articles de la boutique</h2>' +
+      '<div class="detail-items-grid">' +
       l.items.map(function (it) {
         return '<div class="detail-item">' +
           (it.photo
@@ -365,41 +465,62 @@ function renderDetail(l) {
             : '<img class="detail-item-photo" src="logo.jpg" alt="Mimshach Isoko">') +
           '<div class="detail-item-info">' +
             '<p class="detail-item-name">' + esc(it.name) + '</p>' +
-            '<p class="card-price">' + esc(formatPrice(it.price_fbu)) + '</p>' +
+            '<span class="price-badge">' + esc(formatPrice(it.price_fbu)) + '</span>' +
           '</div>' +
         '</div>';
       }).join('') +
-    '</div>';
+      '</div></div>';
   }
+  const meta = categoryMeta(l.category);
+  const published = timeAgoFr(l.published_at);
   content.innerHTML =
     photosHtml +
-    '<div class="detail-info">' +
+    '<div class="detail-card">' +
+      '<div class="detail-chips">' +
+        '<span class="cat-chip ' + meta.cls + '">' + meta.icon + ' ' + esc(l.category || '') + '</span>' +
+        '<span class="cat-chip city-chip">📍 ' + esc(l.city || '') + '</span>' +
+      '</div>' +
       '<h1>' + esc(l.title) + '</h1>' +
-      '<p class="card-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
-      '<p><strong>Catégorie :</strong> ' + esc(l.category || '') + '</p>' +
-      '<p><strong>Ville :</strong> ' + esc(l.city || '') + '</p>' +
-      (l.address ? '<p><strong>Adresse / quartier :</strong> ' + esc(l.address) + '</p>' : '') +
-      '<p>' + esc(l.description || '').replace(/\n/g, '<br>') + '</p>' +
-      '<p><strong>Téléphone du vendeur :</strong> ' + esc(formatPhoneDisplay(phone)) + '</p>' +
+      '<div class="detail-price-row">' +
+        '<span class="price-badge">' + esc(formatPrice(l.price_fbu)) + '</span>' +
+        (published ? '<p class="detail-published">' + esc(published) + '</p>' : '') +
+      '</div>' +
+      (l.address ? '<p class="detail-field"><strong>Adresse / quartier :</strong> ' + esc(l.address) + '</p>' : '') +
+      '<p class="detail-description">' + esc(l.description || '').replace(/\n/g, '<br>') + '</p>' +
+      '<div class="seller-card">' +
+        '<img src="logo.jpg" alt="" class="seller-avatar">' +
+        '<div>' +
+          '<p class="seller-phone">' + esc(formatPhoneDisplay(phone)) + '</p>' +
+          '<p class="seller-trust">Téléphone du vendeur — contact direct, sans intermédiaire.</p>' +
+        '</div>' +
+      '</div>' +
     '</div>' +
     itemsHtml +
-    '<div class="detail-actions">' +
-      '<a class="btn btn-primary" href="tel:' + esc(telNumber) + '">Appeler</a>' +
-      '<a class="btn btn-secondary" href="https://wa.me/' + esc(waNumber) + '" target="_blank" rel="noopener">WhatsApp</a>' +
-    '</div>' +
-    '<div class="detail-actions detail-share">' +
+    '<div class="detail-share">' +
       '<a class="btn btn-whatsapp" href="https://wa.me/?text=' + encodeURIComponent(listingShareText(l)) + '" target="_blank" rel="noopener">Partager sur WhatsApp</a>' +
       '<button type="button" class="btn btn-secondary" id="share-copy">Copier le lien</button>' +
       '<button type="button" class="btn btn-secondary hidden" id="share-native">Partager…</button>' +
     '</div>' +
     '<p class="share-hint">Partage cette annonce sur WhatsApp, Facebook ou ailleurs : ' +
-    'la personne verra l’annonce et pourra aussi visiter toutes les autres annonces du site.</p>';
+    'la personne verra l’annonce et pourra aussi visiter toutes les autres annonces du site.</p>' +
+    '<div class="detail-sticky-bar">' +
+      '<a class="btn btn-primary" href="tel:' + esc(telNumber) + '">📞 Appeler</a>' +
+      '<a class="btn btn-whatsapp" href="https://wa.me/' + esc(waNumber) + '" target="_blank" rel="noopener">WhatsApp</a>' +
+      '<button type="button" class="btn btn-secondary" id="share-sticky">Partager</button>' +
+    '</div>';
   // Photo principale cliquable en grand, miniatures pour changer de photo.
   const mainPhoto = document.getElementById('detail-main-photo');
   if (mainPhoto) mainPhoto.addEventListener('click', function () { openLightbox(mainPhoto.src); });
   content.querySelectorAll('.detail-thumbs img').forEach(function (thumb) {
     thumb.addEventListener('click', function () {
       if (mainPhoto) mainPhoto.src = thumb.dataset.src;
+      content.querySelectorAll('.detail-thumbs img').forEach(function (t) {
+        t.classList.toggle('active', t === thumb);
+      });
+      const dots = content.querySelectorAll('.detail-dot');
+      dots.forEach(function (dot, i) {
+        dot.classList.toggle('active', i === Number(thumb.dataset.index));
+      });
     });
   });
   // Photo d'un article cliquable en grand.
@@ -408,25 +529,35 @@ function renderDetail(l) {
   });
   // Boutons de partage : copier le lien, ou partage du téléphone
   // (WhatsApp, Facebook, etc.) quand le navigateur le propose.
-  const copyBtn = document.getElementById('share-copy');
-  if (copyBtn) copyBtn.addEventListener('click', async function () {
+  async function copyShareLink() {
     const ok = await copyText(listingShareUrl(l.id));
     showFlash(ok
       ? 'Lien copié ! Colle-le sur WhatsApp, Facebook ou où tu veux.'
       : 'Copie impossible sur ce téléphone. Utilise « Partager sur WhatsApp ».',
       ok ? 'success' : 'error');
-  });
-  const nativeBtn = document.getElementById('share-native');
-  if (nativeBtn && navigator.share) {
-    nativeBtn.classList.remove('hidden');
-    nativeBtn.addEventListener('click', function () {
+  }
+  function nativeShare() {
+    if (navigator.share) {
       navigator.share({
         title: l.title + ' — Mimshach Isoko',
         text: listingShareText(l),
         url: listingShareUrl(l.id)
       }).catch(function () { /* partage annulé par l’utilisateur */ });
-    });
+    } else {
+      copyShareLink();
+    }
   }
+  const copyBtn = document.getElementById('share-copy');
+  if (copyBtn) copyBtn.addEventListener('click', copyShareLink);
+  const nativeBtn = document.getElementById('share-native');
+  if (nativeBtn && navigator.share) {
+    nativeBtn.classList.remove('hidden');
+    nativeBtn.addEventListener('click', nativeShare);
+  }
+  const roundBtn = document.getElementById('share-round');
+  if (roundBtn) roundBtn.addEventListener('click', nativeShare);
+  const stickyBtn = document.getElementById('share-sticky');
+  if (stickyBtn) stickyBtn.addEventListener('click', nativeShare);
 }
 
 /* ---------- Photos : redimensionnement côté client ---------- */
@@ -481,6 +612,14 @@ function renderSellView() {
   document.getElementById('sell-login-required').classList.toggle('hidden', loggedIn);
   document.getElementById('sell-content').classList.toggle('hidden', !loggedIn);
   if (loggedIn) {
+    // Prix et durée réels, depuis les réglages de la plateforme.
+    loadSettings().then(function (settings) {
+      const sub = document.getElementById('sell-subtitle');
+      if (sub) {
+        sub.textContent = formatPrice(settings.listing_fee_fbu) + ' pour ' +
+          settings.listing_duration_days + ' jours en ligne • Contact direct avec les acheteurs.';
+      }
+    }).catch(function () { /* le texte par défaut reste affiché */ });
     // Pré-remplit le téléphone avec le numéro du compte.
     const phoneInput = document.getElementById('sell-phone');
     if (!phoneInput.value) phoneInput.value = formatPhoneDisplay(state.user.phone);
@@ -688,8 +827,14 @@ async function loadMyListings() {
     const listings = data.listings || [];
     listEl.innerHTML = '';
     if (!listings.length) {
+      const countEl0 = document.getElementById('my-listings-count');
+      if (countEl0) countEl0.textContent = '';
       emptyEl.classList.remove('hidden');
       return;
+    }
+    const countEl = document.getElementById('my-listings-count');
+    if (countEl) {
+      countEl.textContent = listings.length + ' annonce' + (listings.length > 1 ? 's' : '') + ' enregistrée' + (listings.length > 1 ? 's' : '');
     }
     const settings = await loadSettings().catch(function () { return null; });
     listings.forEach(function (l) {
@@ -715,13 +860,25 @@ function buildMyListingItem(l, settings) {
   const status = listingStatus(l);
   const item = document.createElement('div');
   item.className = 'my-item';
-  let html = '<h3>' + esc(l.title) + '</h3>' +
-    '<p><span class="badge ' + STATUS_BADGES[status] + '">' + esc(STATUS_LABELS[status]) + '</span></p>' +
-    '<p><strong>' + esc(formatPrice(l.price_fbu)) + '</strong> • ' + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
-    '<p>Code de l\u2019annonce : <span class="code">' + esc(l.code || '') + '</span></p>';
-  if (l.expires_at) {
-    html += '<p>Expire le ' + esc(new Date(l.expires_at).toLocaleDateString('fr-FR')) + '</p>';
+  const photoHtml = (l.photos && l.photos.length)
+    ? '<img class="my-item-photo" src="' + photoSrc(l.photos[0]) + '" alt="">'
+    : '<img class="my-item-photo" src="logo.jpg" alt="Mimshach Isoko">';
+  let daysText = '';
+  if (status === 'live' && l.expires_at) {
+    const days = Math.ceil((new Date(l.expires_at).getTime() - Date.now()) / 86400000);
+    if (days > 0) daysText = days + ' jour' + (days > 1 ? 's' : '') + ' restant' + (days > 1 ? 's' : '') + ' • ';
   }
+  let html = '<div class="my-item-head">' + photoHtml +
+    '<div class="my-item-main">' +
+      '<div class="my-item-title-row"><h3>' + esc(l.title) + '</h3>' +
+      '<span class="badge ' + STATUS_BADGES[status] + '">' + esc(STATUS_LABELS[status]) + '</span></div>' +
+      '<p><span class="price-badge">' + esc(formatPrice(l.price_fbu)) + '</span></p>' +
+      '<p class="my-item-meta">' + esc(daysText) + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
+      '<p class="my-item-meta">Code de l\u2019annonce : <span class="code">' + esc(l.code || '') + '</span></p>' +
+      (l.expires_at && status !== 'live'
+        ? '<p class="my-item-meta">Expire le ' + esc(new Date(l.expires_at).toLocaleDateString('fr-FR')) + '</p>'
+        : '') +
+    '</div></div>';
   // Formulaire de déclaration de paiement pour une annonce en attente.
   if (status === 'pending' && settings) {
     html += '<div class="declare-form">' +
@@ -738,6 +895,11 @@ function buildMyListingItem(l, settings) {
     html += '<p>Référence déclarée : <strong>' + esc(l.transaction_ref || '') + '</strong></p>';
   }
   html += '<div class="item-actions">' +
+    (status === 'live'
+      ? '<a class="btn btn-whatsapp btn-small" href="https://wa.me/?text=' +
+        encodeURIComponent(listingShareText(l)) + '" target="_blank" rel="noopener">Partager sur WhatsApp</a>' +
+        '<button class="btn btn-secondary btn-small" data-copy-listing="' + esc(l.id) + '">Copier le lien</button>'
+      : '') +
     '<button class="btn btn-secondary btn-small" data-view-listing="' + esc(l.id) + '">Voir l\u2019annonce</button>' +
     '<button class="btn btn-danger btn-small" data-delete-listing="' + esc(l.id) + '">Supprimer</button>' +
   '</div>';
@@ -745,6 +907,15 @@ function buildMyListingItem(l, settings) {
 
   item.querySelectorAll('[data-view-listing]').forEach(function (btn) {
     btn.addEventListener('click', function () { showDetail(btn.dataset.viewListing); });
+  });
+  item.querySelectorAll('[data-copy-listing]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const ok = await copyText(listingShareUrl(btn.dataset.copyListing));
+      showFlash(ok
+        ? 'Lien copié ! Colle-le sur WhatsApp, Facebook ou où tu veux.'
+        : 'Copie impossible sur ce téléphone. Utilise « Partager sur WhatsApp ».',
+        ok ? 'success' : 'error');
+    });
   });
   item.querySelectorAll('[data-delete-listing]').forEach(function (btn) {
     btn.addEventListener('click', async function () {
@@ -932,15 +1103,33 @@ async function loadAdminVisitors() {
   listEl.innerHTML = '<p class="loading">Chargement…</p>';
   try {
     const data = await api('/api/admin/visitors');
-    const days = data.days || [];
-    listEl.innerHTML = days.map(function (d, i) {
-      const label = i === 0 ? 'Aujourd’hui'
-        : i === 1 ? 'Hier'
-        : new Date(d.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-      return '<p><strong>' + esc(label) + ' :</strong> ' +
-        d.uniques + ' visiteur' + (d.uniques > 1 ? 's' : '') +
-        ' <span class="hint">(' + d.visits + ' visite' + (d.visits > 1 ? 's' : '') + ')</span></p>';
-    }).join('');
+    // L'API renvoie aujourd'hui d'abord : on inverse pour lire de gauche
+    // (il y a 7 jours) à droite (aujourd'hui), comme un graphique.
+    const days = (data.days || []).slice().reverse();
+    const max = days.reduce(function (m, d) { return Math.max(m, d.uniques || 0); }, 0);
+    let maxUsed = false;
+    const chart = '<div class="visitors-chart">' + days.map(function (d) {
+      const isMax = !maxUsed && max > 0 && d.uniques === max;
+      if (isMax) maxUsed = true;
+      const height = max > 0 ? Math.max(4, Math.round((d.uniques / max) * 118)) : 4;
+      const dayLabel = new Date(d.date + 'T12:00:00')
+        .toLocaleDateString('fr-FR', { weekday: 'short' })
+        .replace('.', '');
+      const label = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
+      return '<div class="visitor-col" title="' + esc(d.date) + ' : ' + d.uniques +
+        ' visiteur' + (d.uniques > 1 ? 's' : '') + ', ' + d.visits + ' visite' + (d.visits > 1 ? 's' : '') + '">' +
+        '<span class="visitor-value">' + d.uniques + '</span>' +
+        '<div class="visitor-bar' + (isMax ? ' max' : '') + '" style="height:' + height + 'px"></div>' +
+        '<span class="visitor-day">' + esc(label) + '</span>' +
+      '</div>';
+    }).join('') + '</div>';
+    const today = (data.days || [])[0];
+    const summary = today
+      ? '<p class="visitors-summary">Aujourd’hui : <strong>' + today.uniques + ' visiteur' +
+        (today.uniques > 1 ? 's' : '') + '</strong> (' + today.visits + ' visite' +
+        (today.visits > 1 ? 's' : '') + ').</p>'
+      : '';
+    listEl.innerHTML = chart + summary;
   } catch (err) {
     listEl.innerHTML = '<p class="empty">Impossible de charger les visiteurs.</p>';
   }
@@ -971,6 +1160,11 @@ async function loadAdminPayments() {
   try {
     const data = await api('/api/admin/payments');
     const items = data.listings || data.payments || [];
+    const countBadge = document.getElementById('admin-payments-count');
+    if (countBadge) {
+      countBadge.textContent = items.length + ' en attente';
+      countBadge.classList.toggle('hidden', !items.length);
+    }
     listEl.innerHTML = '';
     if (!items.length) {
       emptyEl.classList.remove('hidden');
