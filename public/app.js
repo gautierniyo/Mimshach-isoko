@@ -31,7 +31,9 @@ const ICON_PATHS = {
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>'
 };
 function icon(name) {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
@@ -90,7 +92,9 @@ const state = {
   settings: null,           // { listing_fee_fbu, listing_duration_days, platform_phone }
   currentView: 'home',
   detailListingId: null,
-  pendingDeclareId: null    // annonce pour laquelle ouvrir le formulaire de paiement
+  pendingDeclareId: null,   // annonce pour laquelle ouvrir le formulaire de paiement
+  messagesFocusId: null,    // conversation à ouvrir en arrivant dans Messages
+  unreadMessages: 0         // messages non lus (badge)
 };
 
 // Photos choisies dans le formulaire de vente (tableau de { mime, data }).
@@ -212,7 +216,7 @@ lightboxEl.addEventListener('click', function (e) {
 
 /* ---------- Navigation par onglets (sans rechargement) ---------- */
 
-const VIEWS = ['home', 'detail', 'sell', 'my-listings', 'account', 'admin'];
+const VIEWS = ['home', 'detail', 'sell', 'my-listings', 'messages', 'account', 'admin'];
 
 function showView(name) {
   // Si un changement de mot de passe est imposé, tout mène au compte.
@@ -226,13 +230,16 @@ function showView(name) {
     document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
   });
   document.querySelectorAll('.nav-btn').forEach(function (btn) {
-    btn.classList.toggle('active', btn.dataset.view === name);
+    // La vue Messages n'a pas son propre onglet : on éclaire « Compte ».
+    btn.classList.toggle('active',
+      btn.dataset.view === name || (name === 'messages' && btn.dataset.view === 'account'));
   });
   hideFlash();
   window.scrollTo({ top: 0 });
   if (name === 'home') loadListings();
   if (name === 'sell') renderSellView();
   if (name === 'my-listings') loadMyListings();
+  if (name === 'messages') loadMessagesView();
   if (name === 'account') renderAccountView();
   if (name === 'admin') loadAdmin();
 }
@@ -821,7 +828,8 @@ document.getElementById('sell-form').addEventListener('submit', async function (
     sellPhotos = [];
     document.getElementById('sell-photos-preview').innerHTML = '';
     clearSellItems();
-    showFlash('Annonce créée. Il reste le paiement de ' + formatPrice(settings.listing_fee_fbu) + '.', 'success');
+    showFlash('Annonce créée. Tu as reçu un message avec ton code d’annonce. Il reste le paiement de ' + formatPrice(settings.listing_fee_fbu) + '.', 'success');
+    refreshUnreadMessages();
   } catch (err) {
     showFlash(err.message, 'error');
   }
@@ -963,6 +971,7 @@ function buildMyListingItem(l, settings) {
         encodeURIComponent(listingShareText(l)) + '" target="_blank" rel="noopener">' + WHATSAPP_ICON + 'Partager sur WhatsApp</a>' +
         '<button class="btn btn-secondary btn-small" data-copy-listing="' + esc(l.id) + '">Copier le lien</button>'
       : '') +
+    '<button class="btn btn-secondary btn-small" data-messages-listing="' + esc(l.id) + '">' + icon('chat') + 'Messages</button>' +
     '<button class="btn btn-secondary btn-small" data-view-listing="' + esc(l.id) + '">Voir l\u2019annonce</button>' +
     '<button class="btn btn-danger btn-small" data-delete-listing="' + esc(l.id) + '">Supprimer</button>' +
   '</div>';
@@ -970,6 +979,9 @@ function buildMyListingItem(l, settings) {
 
   item.querySelectorAll('[data-view-listing]').forEach(function (btn) {
     btn.addEventListener('click', function () { showDetail(btn.dataset.viewListing); });
+  });
+  item.querySelectorAll('[data-messages-listing]').forEach(function (btn) {
+    btn.addEventListener('click', function () { openMessages(btn.dataset.messagesListing); });
   });
   item.querySelectorAll('[data-copy-listing]').forEach(function (btn) {
     btn.addEventListener('click', async function () {
@@ -1016,6 +1028,246 @@ function buildMyListingItem(l, settings) {
   return item;
 }
 
+/* ---------- MESSAGES (vendeur ↔ équipe, dans l'application) ---------- */
+
+// Met à jour tous les badges de messages non lus (nav, compte, mes annonces, admin).
+function setUnreadBadges(count) {
+  state.unreadMessages = count || 0;
+  const label = state.unreadMessages > 99 ? '99+' : String(state.unreadMessages);
+  ['nav-account-badge', 'nav-admin-badge', 'account-messages-badge', 'my-messages-badge']
+    .forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = label;
+      el.classList.toggle('hidden', !state.unreadMessages);
+    });
+  const adminCount = document.getElementById('admin-messages-count');
+  if (adminCount) {
+    adminCount.textContent = state.unreadMessages + ' non lu' + (state.unreadMessages > 1 ? 's' : '');
+    adminCount.classList.toggle('hidden', !state.unreadMessages);
+  }
+}
+
+// Recharge le nombre de messages non lus (badge) sans gêner la navigation.
+async function refreshUnreadMessages() {
+  if (!state.user) { setUnreadBadges(0); return; }
+  try {
+    const data = await api('/api/messages');
+    setUnreadBadges(data.unread_count || 0);
+  } catch (e) { /* le badge ne doit jamais bloquer l'application */ }
+}
+
+function formatMessageDate(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' +
+    d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Ouvre la vue Messages, éventuellement sur la conversation d'une annonce.
+function openMessages(listingId) {
+  state.messagesFocusId = listingId || null;
+  showView('messages');
+}
+
+document.getElementById('my-messages-btn').addEventListener('click', function () { openMessages(null); });
+document.getElementById('account-messages-btn').addEventListener('click', function () { openMessages(null); });
+document.getElementById('pay-messages-btn').addEventListener('click', function () {
+  openMessages(state.pendingDeclareId);
+});
+
+// Construit une conversation (en-tête + bulles + zone d'écriture).
+// isAdminView : true dans la section Admin (réponses au vendeur),
+// false dans la vue Messages du vendeur (écrire à l'équipe).
+function buildConversation(conv, isAdminView, expanded) {
+  const card = document.createElement('div');
+  card.className = 'conv-card';
+  const statusKey = listingStatus({ status: conv.listing_status });
+  const sellerLine = isAdminView
+    ? '<p class="conv-seller">Vendeur : <strong>' + esc(conv.seller_name || '') + '</strong> — ' +
+      esc(formatPhoneDisplay(conv.seller_phone || '')) + '</p>'
+    : '';
+  let bubbles = '';
+  (conv.messages || []).forEach(function (m) {
+    const mine = isAdminView ? m.sender_role === 'admin' : m.sender_role === 'seller';
+    let label = '';
+    if (!mine) {
+      if (m.sender_role === 'system') label = 'Mimshach Isoko';
+      else if (m.sender_role === 'admin') label = 'Équipe Mimshach Isoko';
+      else label = conv.seller_name || 'Vendeur';
+    }
+    const bodyHtml = esc(m.body || '')
+      .replace(/\?annonce=(\d+)/g, '<a href="?annonce=$1" class="msg-link" data-open-listing="$1">?annonce=$1</a>')
+      .replace(/\n/g, '<br>');
+    bubbles += '<div class="msg-row' + (mine ? ' mine' : '') + '">' +
+      '<div class="msg-bubble' + (m.sender_role === 'system' ? ' system' : '') + '">' +
+        (label ? '<p class="msg-label">' + esc(label) + '</p>' : '') +
+        '<p class="msg-text">' + bodyHtml + '</p>' +
+        (m.transaction_reference
+          ? '<p class="msg-ref"><span>Référence de transaction Lumicash</span>' +
+            '<strong>' + esc(m.transaction_reference) + '</strong></p>'
+          : '') +
+        '<p class="msg-date">' + esc(formatMessageDate(m.created_at)) + '</p>' +
+      '</div></div>';
+  });
+  const composerHtml = isAdminView
+    ? '<form class="msg-composer">' +
+        '<textarea name="body" rows="2" maxlength="2000" placeholder="Répondre au vendeur…"></textarea>' +
+        '<button type="submit" class="btn btn-primary btn-small">' + icon('send') + 'Envoyer</button>' +
+      '</form>'
+    : '<form class="msg-composer msg-composer-seller">' +
+        '<textarea name="body" rows="2" maxlength="2000" placeholder="Écris ton message à l’équipe Mimshach Isoko…"></textarea>' +
+        '<label class="msg-ref-label">Référence de transaction Lumicash (facultative)' +
+          '<input type="text" name="transaction_reference" maxlength="120" placeholder="Le code reçu par SMS après ton paiement">' +
+          '<span class="hint">C’est le code reçu par SMS de Lumicash après ton paiement. ' +
+          'Ce n’est pas le code de ton annonce (' + esc(conv.listing_code || 'MB-…') + ').</span>' +
+        '</label>' +
+        '<button type="submit" class="btn btn-primary btn-small">' + icon('send') + 'Envoyer</button>' +
+      '</form>';
+  card.innerHTML =
+    '<button type="button" class="conv-head" aria-expanded="' + (expanded ? 'true' : 'false') + '">' +
+      '<span class="conv-head-main">' +
+        '<span class="conv-title">' + esc(conv.listing_title || '') + '</span>' +
+        '<span class="conv-meta"><span class="code">' + esc(conv.listing_code || '') + '</span>' +
+        '<span class="badge ' + STATUS_BADGES[statusKey] + '">' + esc(STATUS_LABELS[statusKey]) + '</span></span>' +
+      '</span>' +
+      (conv.unread_count
+        ? '<span class="unread-badge">' + conv.unread_count + '</span>'
+        : '') +
+      '<svg class="conv-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+    '</button>' +
+    sellerLine +
+    '<div class="conv-body' + (expanded ? '' : ' hidden') + '">' +
+      '<div class="msg-thread">' + bubbles + '</div>' +
+      composerHtml +
+    '</div>';
+
+  const head = card.querySelector('.conv-head');
+  const bodyEl = card.querySelector('.conv-body');
+  async function markConversationRead() {
+    if (!conv.unread_count) return;
+    conv.unread_count = 0;
+    const badge = card.querySelector('.conv-head .unread-badge');
+    if (badge) badge.remove();
+    try {
+      const data = await api('/api/messages/read', {
+        method: 'POST', body: { listing_id: conv.listing_id }
+      });
+      setUnreadBadges(data.unread_count || 0);
+    } catch (e) { /* on réessaiera à la prochaine ouverture */ }
+  }
+  head.addEventListener('click', function () {
+    const nowHidden = bodyEl.classList.toggle('hidden');
+    head.setAttribute('aria-expanded', nowHidden ? 'false' : 'true');
+    card.classList.toggle('open', !nowHidden);
+    if (!nowHidden) markConversationRead();
+  });
+  if (expanded) {
+    card.classList.add('open');
+    markConversationRead();
+  }
+  card.querySelectorAll('[data-open-listing]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      showDetail(link.dataset.openListing);
+    });
+  });
+  const form = card.querySelector('.msg-composer');
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const text = form.body.value.trim();
+    const refInput = form.transaction_reference;
+    const reference = refInput ? refInput.value.trim() : '';
+    let bodyText = text;
+    if (!bodyText && reference) {
+      bodyText = 'Bonjour, voici ma référence de transaction Lumicash pour mon annonce « ' +
+        (conv.listing_title || '') + ' » (code de l’annonce : ' + (conv.listing_code || '') + ').';
+    }
+    if (!bodyText) {
+      showFlash('Écris ton message avant de l’envoyer.', 'error');
+      return;
+    }
+    try {
+      await api('/api/messages', {
+        method: 'POST',
+        body: {
+          listing_id: conv.listing_id,
+          body: bodyText,
+          transaction_reference: reference || undefined
+        }
+      });
+      showFlash(isAdminView ? 'Réponse envoyée au vendeur.' : 'Message envoyé à l’équipe Mimshach Isoko.', 'success');
+      if (isAdminView) loadAdminMessages(conv.listing_id);
+      else { state.messagesFocusId = conv.listing_id; loadMessagesView(); }
+      refreshUnreadMessages();
+    } catch (err) {
+      showFlash(err.message, 'error');
+    }
+  });
+  return card;
+}
+
+function renderConversations(container, conversations, isAdminView, focusId) {
+  container.innerHTML = '';
+  conversations.forEach(function (conv, idx) {
+    const expanded = focusId
+      ? Number(conv.listing_id) === Number(focusId)
+      : (conv.unread_count > 0 || idx === 0);
+    container.appendChild(buildConversation(conv, isAdminView, expanded));
+  });
+}
+
+// Vue Messages du vendeur : uniquement les conversations de ses annonces.
+async function loadMessagesView() {
+  const loggedIn = !!state.user;
+  document.getElementById('messages-login-required').classList.toggle('hidden', loggedIn);
+  document.getElementById('messages-content').classList.toggle('hidden', !loggedIn);
+  if (!loggedIn) return;
+  const listEl = document.getElementById('messages-list');
+  const emptyEl = document.getElementById('messages-empty');
+  listEl.innerHTML = '<p class="loading">Chargement de tes messages…</p>';
+  emptyEl.classList.add('hidden');
+  try {
+    const data = await api('/api/messages');
+    setUnreadBadges(data.unread_count || 0);
+    const mine = (data.conversations || []).filter(function (c) {
+      return Number(c.seller_id) === Number(state.user.id);
+    });
+    if (!mine.length) {
+      listEl.innerHTML = '';
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    renderConversations(listEl, mine, false, state.messagesFocusId);
+    state.messagesFocusId = null;
+  } catch (err) {
+    listEl.innerHTML = '';
+    showFlash(err.message, 'error');
+  }
+}
+
+// Section Admin : messages des vendeurs, avec réponse possible.
+async function loadAdminMessages(focusId) {
+  const listEl = document.getElementById('admin-messages-list');
+  const emptyEl = document.getElementById('admin-messages-empty');
+  if (!listEl) return;
+  listEl.innerHTML = '<p class="loading">Chargement…</p>';
+  emptyEl.classList.add('hidden');
+  try {
+    const data = await api('/api/messages');
+    setUnreadBadges(data.unread_count || 0);
+    const conversations = data.conversations || [];
+    if (!conversations.length) {
+      listEl.innerHTML = '';
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    renderConversations(listEl, conversations, true, focusId || null);
+  } catch (err) {
+    listEl.innerHTML = '<p class="empty">Impossible de charger les messages.</p>';
+  }
+}
+
 /* ---------- VUE COMPTE ---------- */
 
 function renderAccountView() {
@@ -1048,6 +1300,8 @@ document.getElementById('login-form').addEventListener('submit', async function 
     state.user = data.user;
     state.mustChangePassword = !!data.must_change_password;
     showFlash(state.mustChangePassword ? 'Connecté. Choisis un nouveau mot de passe.' : 'Bienvenue, ' + data.user.name + ' !', 'success');
+    updateAdminNav();
+    refreshUnreadMessages();
     showView('account');
   } catch (err) {
     showFlash(err.message, 'error');
@@ -1068,6 +1322,8 @@ document.getElementById('register-form').addEventListener('submit', async functi
     state.user = data.user;
     state.mustChangePassword = false;
     showFlash('Compte créé. Bienvenue, ' + data.user.name + ' !', 'success');
+    updateAdminNav();
+    refreshUnreadMessages();
     showView('home');
   } catch (err) {
     showFlash(err.message, 'error');
@@ -1135,6 +1391,8 @@ document.getElementById('logout-btn').addEventListener('click', async function (
   document.getElementById('sell-form').reset();
   document.getElementById('sell-form').classList.remove('hidden');
   document.getElementById('sell-payment-info').classList.add('hidden');
+  setUnreadBadges(0);
+  updateAdminNav();
   showFlash('Tu es déconnecté(e).', 'success');
   showView('home');
 });
@@ -1157,6 +1415,7 @@ async function loadAdmin() {
     showFlash(err.message, 'error');
   }
   loadAdminVisitors();
+  loadAdminMessages();
   loadAdminPayments();
   loadAdminResets();
   loadAdminListings();
@@ -1425,6 +1684,7 @@ async function init() {
     }
   }
   updateAdminNav();
+  refreshUnreadMessages();
   // Compteur de visiteurs : un identifiant anonyme par appareil, envoyé
   // une fois par ouverture. Les visites de l'admin ne sont pas comptées.
   if (!state.user || !state.user.is_admin) {

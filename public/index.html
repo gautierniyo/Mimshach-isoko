@@ -203,7 +203,9 @@
             <li id="pay-step-1"></li>
             <li>Reviens ici et déclare ta <strong>référence de transaction</strong> (le code reçu par SMS après le paiement). Attention : cette référence Lumicash n'est pas le code de ton annonce.</li>
           </ol>
+          <p class="notice">Tu as reçu un message dans l'application avec le code de ton annonce. Tu peux aussi y envoyer ta référence de transaction à l'équipe.</p>
           <button class="btn btn-primary btn-block" id="pay-declare-btn">Déclarer mon paiement</button>
+          <button class="btn btn-secondary btn-block" id="pay-messages-btn">Voir mon message</button>
           <button class="btn btn-secondary btn-block" id="pay-my-listings-btn">Voir mes annonces</button>
         </div>
       </div>
@@ -218,8 +220,34 @@
         <button class="btn btn-primary" data-goto="account">Se connecter / Créer un compte</button>
       </div>
       <div id="my-listings-content" class="hidden">
+        <button class="btn btn-secondary btn-block messages-entry" id="my-messages-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Mes messages avec l'équipe
+          <span class="unread-badge hidden" id="my-messages-badge"></span>
+        </button>
         <div id="my-listings-list" class="my-list"></div>
         <p id="my-listings-empty" class="empty hidden">Tu n'as pas encore d'annonce. <button class="btn btn-link" data-goto="sell">Publier une annonce</button></p>
+      </div>
+    </section>
+
+    <!-- ============ VUE MESSAGES ============ -->
+    <section id="view-messages" class="view hidden">
+      <h1 class="page-title">Messages</h1>
+      <p class="view-subtitle">Tes échanges avec l'équipe Mimshach Isoko, annonce par annonce. C'est ici que tu reçois le code de ton annonce et que tu peux envoyer ta référence de transaction Lumicash.</p>
+      <div id="messages-login-required" class="card-panel hidden">
+        <p>Connecte-toi pour voir tes messages.</p>
+        <button class="btn btn-primary" data-goto="account">Se connecter / Créer un compte</button>
+      </div>
+      <div id="messages-content" class="hidden">
+        <div id="messages-list" class="messages-list"></div>
+        <div id="messages-empty" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <h3>Aucun message pour le moment</h3>
+          <p>Quand tu crées une annonce, tu reçois ici un message avec le code de ton annonce et les instructions de paiement.</p>
+          <button type="button" class="btn btn-primary" data-goto="sell">Publier une annonce</button>
+        </div>
       </div>
     </section>
 
@@ -294,6 +322,12 @@
           <img src="logo.jpg" alt="" class="profile-logo">
         </div>
 
+        <button class="btn btn-secondary btn-block messages-entry" id="account-messages-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Mes messages
+          <span class="unread-badge hidden" id="account-messages-badge"></span>
+        </button>
+
         <div class="auth-block">
           <h2>Changer le mot de passe</h2>
           <form id="change-password-form" class="form form-flat">
@@ -323,6 +357,15 @@
           <span class="admin-block-note">7 derniers jours</span>
         </div>
         <div id="admin-visitors-list"></div>
+      </div>
+
+      <div class="admin-block">
+        <div class="admin-block-head">
+          <h2>Messages des vendeurs</h2>
+          <span class="badge badge-pending hidden" id="admin-messages-count"></span>
+        </div>
+        <div id="admin-messages-list" class="messages-list"></div>
+        <p id="admin-messages-empty" class="empty hidden">Aucun message de vendeur pour le moment.</p>
       </div>
 
       <div class="admin-block">
@@ -410,12 +453,14 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       </span>
       <span>Vendre</span></button>
-    <button class="nav-btn" data-view="account">
+    <button class="nav-btn" data-view="account" id="nav-account">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      <span>Compte</span></button>
+      <span>Compte</span>
+      <span class="nav-badge hidden" id="nav-account-badge"></span></button>
     <button class="nav-btn hidden" data-view="admin" id="nav-admin">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
-      <span>Admin</span></button>
+      <span>Admin</span>
+      <span class="nav-badge hidden" id="nav-admin-badge"></span></button>
   </nav>
 
   <script src="app.js"></script>
