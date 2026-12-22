@@ -105,6 +105,22 @@ CREATE TABLE IF NOT EXISTS password_reset_requests (
   resolved_at TIMESTAMPTZ
 );
 
+-- Messagerie interne vendeur ↔ admin, dans l'application.
+-- sender_role : system (message automatique), seller, admin.
+-- recipient_role : seller ou admin. transaction_reference : référence
+-- Lumicash reçue par SMS (à ne pas confondre avec le code MB- de l'annonce).
+CREATE TABLE IF NOT EXISTS messages (
+  id SERIAL PRIMARY KEY,
+  listing_id INTEGER REFERENCES listings(id) ON DELETE CASCADE,
+  sender_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  sender_role TEXT NOT NULL,
+  recipient_role TEXT NOT NULL,
+  body TEXT NOT NULL,
+  transaction_reference TEXT,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_listings_status_expires ON listings (status, expires_at);
 CREATE INDEX IF NOT EXISTS idx_listings_user ON listings (user_id);
 CREATE INDEX IF NOT EXISTS idx_listing_photos_listing ON listing_photos (listing_id);

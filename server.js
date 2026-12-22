@@ -111,6 +111,24 @@ if (pool) {
   ).catch((err) => {
     console.error('Création de la table daily_visit_counts impossible :', err.message);
   });
+  // Messagerie interne vendeur ↔ admin (ajoutée après le lancement, additive) :
+  // message système au vendeur avec le code de son annonce, messages du vendeur
+  // à l'admin avec la référence de transaction Lumicash, réponses de l'admin.
+  pool.query(
+    `CREATE TABLE IF NOT EXISTS messages (
+       id SERIAL PRIMARY KEY,
+       listing_id INTEGER REFERENCES listings(id) ON DELETE CASCADE,
+       sender_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+       sender_role TEXT NOT NULL,
+       recipient_role TEXT NOT NULL,
+       body TEXT NOT NULL,
+       transaction_reference TEXT,
+       is_read BOOLEAN NOT NULL DEFAULT FALSE,
+       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+     )`
+  ).catch((err) => {
+    console.error('Création de la table messages impossible :', err.message);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -196,6 +214,55 @@ async function getSettings() {
     listing_duration_days: parseInt(map.listing_duration_days || '30', 10),
     platform_phone: map.platform_phone || '67 304 753',
   };
+}
+
+// Prix lisible en français : 10000 -> « 10 000 FBu ».
+function formatFbu(amount) {
+  return String(Math.trunc(Number(amount) || 0))
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FBu';
+}
+
+// ---------------------------------------------------------------------------
+// Messagerie interne (vendeur ↔ admin, dans l'application)
+// ---------------------------------------------------------------------------
+// Insère un message. Tolérant : un échec (table pas encore créée, etc.) est
+// journalisé mais ne casse jamais l'action principale (création d'annonce,
+// déclaration de paiement, publication).
+async function insertMessage({ listingId, senderUserId, senderRole, recipientRole, body, transactionReference }) {
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO messages (listing_id, sender_user_id, sender_role, recipient_role, body, transaction_reference)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [listingId, senderUserId || null, senderRole, recipientRole, body, transactionReference || null]
+    );
+    return rows[0];
+  } catch (err) {
+    console.error('Insertion du message impossible :', err.message);
+    return null;
+  }
+}
+
+// Nombre de messages non lus pour l'utilisateur connecté.
+// Vendeur : messages adressés au vendeur sur ses propres annonces.
+// Admin : messages des vendeurs adressés à l'admin.
+async function unreadMessagesCount(user) {
+  try {
+    const { rows } = user.is_admin
+      ? await pool.query(
+          `SELECT COUNT(*)::int AS n FROM messages
+           WHERE recipient_role = 'admin' AND is_read = FALSE`
+        )
+      : await pool.query(
+          `SELECT COUNT(*)::int AS n FROM messages m
+           JOIN listings l ON l.id = m.listing_id
+           WHERE m.recipient_role = 'seller' AND l.user_id = $1 AND m.is_read = FALSE`,
+          [user.id]
+        );
+    return rows[0].n;
+  } catch (err) {
+    console.error('Comptage des messages non lus impossible :', err.message);
+    return 0;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -635,6 +702,27 @@ app.post('/api/listings', requireDb, auth, async (req, res, next) => {
     }
     await insertPhotos(listing.id, photos || []);
     await insertItems(listing.id, items || []);
+    // Message système au vendeur, dans l'application : son code d'annonce et
+    // les instructions de paiement (montant et numéro depuis les réglages).
+    const settings = await getSettings();
+    const firstName = String(req.user.name || '').trim().split(/\s+/)[0];
+    await insertMessage({
+      listingId: listing.id,
+      senderUserId: null,
+      senderRole: 'system',
+      recipientRole: 'seller',
+      body:
+        'Bonjour' + (firstName ? ' ' + firstName : '') + ' !\n' +
+        'Ton annonce « ' + listing.title + ' » est créée.\n' +
+        'Code de ton annonce : ' + listing.code + '\n' +
+        'Pour la publier, paye ' + formatFbu(settings.listing_fee_fbu) +
+        ' par Lumicash au ' + settings.platform_phone + '.\n' +
+        'Après le paiement, envoie ici la référence de transaction reçue par SMS de Lumicash ' +
+        '(attention : ce n’est pas le code ' + listing.code + ' de ton annonce), ' +
+        'ou utilise « Déclarer mon paiement » dans Mes annonces.\n' +
+        'L’équipe vérifiera ton paiement, puis publiera ton annonce pour ' +
+        settings.listing_duration_days + ' jours.',
+    });
     const photosByListing = await loadPhotos([listing.id]);
     res.status(201).json({
       ok: true,
@@ -769,6 +857,20 @@ app.post('/api/listings/:id/declare-payment', requireDb, auth, async (req, res, 
          payment_screenshot_base64 = $2, payment_screenshot_mime = $3, updated_at = NOW() WHERE id = $4`,
       [String(transaction_ref).trim(), screenshotBase64, screenshotMime, id]
     );
+    // Message du vendeur à l'admin, dans l'application, avec la référence de
+    // transaction Lumicash (à ne pas confondre avec le code MB- de l'annonce).
+    await insertMessage({
+      listingId: id,
+      senderUserId: req.user.id,
+      senderRole: 'seller',
+      recipientRole: 'admin',
+      body:
+        'Bonjour, j’ai payé par Lumicash pour mon annonce « ' + listing.title +
+        ' » (code de l’annonce : ' + listing.code + ').\n' +
+        'Voici ma référence de transaction Lumicash : ' + String(transaction_ref).trim() + '.' +
+        (screenshotBase64 ? '\nJ’ai aussi joint une capture d’écran du paiement dans ma déclaration.' : ''),
+      transactionReference: String(transaction_ref).trim(),
+    });
     res.json({ ok: true });
   } catch (err) {
     next(err);
@@ -907,6 +1009,19 @@ app.post('/api/admin/payments/:id/verify', requireDb, auth, requireAdmin, async 
        WHERE id = $2 RETURNING *`,
       [String(settings.listing_duration_days), id]
     );
+    // Message au vendeur : son annonce est en ligne, avec son lien direct.
+    await insertMessage({
+      listingId: id,
+      senderUserId: req.user.id,
+      senderRole: 'admin',
+      recipientRole: 'seller',
+      body:
+        'Bonne nouvelle ! Ton annonce « ' + updated[0].title + ' » est en ligne pour ' +
+        settings.listing_duration_days + ' jours.\n' +
+        'Lien direct de ton annonce : ?annonce=' + id + '\n' +
+        'Partage ce lien sur ton Statut WhatsApp pour trouver des acheteurs. ' +
+        'Merci de faire confiance à Mimshach Isoko !',
+    });
     res.json({ ok: true, listing: updated[0] });
   } catch (err) {
     next(err);
@@ -958,6 +1073,184 @@ app.delete('/api/admin/listings/:id', requireDb, auth, requireAdmin, async (req,
       return res.status(404).json({ ok: false, error: 'Annonce introuvable.' });
     }
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Messagerie interne : conversations par annonce (vendeur ↔ admin)
+// ---------------------------------------------------------------------------
+// GET /api/messages renvoie les conversations groupées par annonce, messages
+// du plus ancien au plus récent dans chaque conversation, conversations
+// triées par dernier message (le plus récent d'abord), plus unread_count.
+// Vendeur : uniquement les conversations de ses propres annonces.
+// Admin : tous les messages des vendeurs et ses propres réponses
+// (plus, le cas échéant, les conversations de ses propres annonces).
+app.get('/api/messages', requireDb, auth, async (req, res, next) => {
+  try {
+    const isAdmin = Boolean(req.user.is_admin);
+    const where = isAdmin
+      ? "(m.recipient_role = 'admin' OR m.sender_role = 'admin' OR l.user_id = $1)"
+      : "(l.user_id = $1 AND (m.recipient_role = 'seller' OR m.sender_user_id = $1))";
+    const { rows } = await dbQuery(
+      `SELECT m.id, m.listing_id, m.sender_user_id, m.sender_role, m.recipient_role,
+              m.body, m.transaction_reference, m.is_read, m.created_at,
+              l.title AS listing_title, l.code AS listing_code, l.status AS listing_status,
+              l.user_id AS seller_id, seller.name AS seller_name, seller.phone AS seller_phone,
+              sender.name AS sender_name
+       FROM messages m
+       JOIN listings l ON l.id = m.listing_id
+       JOIN users seller ON seller.id = l.user_id
+       LEFT JOIN users sender ON sender.id = m.sender_user_id
+       WHERE ${where}
+       ORDER BY m.created_at ASC, m.id ASC
+       LIMIT 1000`,
+      [req.user.id]
+    );
+    const byListing = new Map();
+    for (const r of rows) {
+      if (!byListing.has(r.listing_id)) {
+        byListing.set(r.listing_id, {
+          listing_id: r.listing_id,
+          listing_title: r.listing_title,
+          listing_code: r.listing_code,
+          listing_status: r.listing_status,
+          seller_id: r.seller_id,
+          seller_name: r.seller_name,
+          seller_phone: r.seller_phone,
+          unread_count: 0,
+          last_message_at: r.created_at,
+          messages: [],
+        });
+      }
+      const conv = byListing.get(r.listing_id);
+      conv.last_message_at = r.created_at;
+      // Non lu pour moi : adressé à mon rôle et pas envoyé par moi.
+      const addressedToMe = isAdmin
+        ? (r.recipient_role === 'admin' || (r.recipient_role === 'seller' && r.seller_id === req.user.id))
+        : r.recipient_role === 'seller';
+      if (!r.is_read && addressedToMe && r.sender_user_id !== req.user.id) {
+        conv.unread_count += 1;
+      }
+      conv.messages.push({
+        id: r.id,
+        sender_user_id: r.sender_user_id,
+        sender_role: r.sender_role,
+        recipient_role: r.recipient_role,
+        sender_name: r.sender_name,
+        body: r.body,
+        transaction_reference: r.transaction_reference,
+        is_read: r.is_read,
+        created_at: r.created_at,
+      });
+    }
+    const conversations = Array.from(byListing.values()).sort(
+      (a, b) => new Date(b.last_message_at) - new Date(a.last_message_at)
+    );
+    res.json({
+      ok: true,
+      unread_count: await unreadMessagesCount(req.user),
+      conversations,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Envoyer un message : le vendeur écrit à l'admin au sujet de sa propre
+// annonce (avec, s'il veut, sa référence de transaction Lumicash) ;
+// l'admin répond au vendeur au sujet de n'importe quelle annonce.
+app.post('/api/messages', requireDb, auth, async (req, res, next) => {
+  try {
+    const { listing_id, body, transaction_reference } = req.body || {};
+    const listingId = parseInt(listing_id, 10);
+    if (!Number.isInteger(listingId)) {
+      return res.status(400).json({ ok: false, error: 'Annonce introuvable.' });
+    }
+    const text = String(body || '').trim();
+    if (!text) {
+      return res.status(400).json({ ok: false, error: 'Écris ton message avant de l’envoyer.' });
+    }
+    if (text.length > 2000) {
+      return res.status(400).json({ ok: false, error: 'Ton message est trop long (2 000 caractères maximum).' });
+    }
+    const reference = transaction_reference ? String(transaction_reference).trim() : null;
+    if (reference && reference.length > 120) {
+      return res.status(400).json({ ok: false, error: 'La référence de transaction est trop longue (120 caractères maximum).' });
+    }
+    const { rows } = await dbQuery('SELECT id, user_id FROM listings WHERE id = $1', [listingId]);
+    if (rows.length === 0) {
+      return res.status(404).json({ ok: false, error: 'Annonce introuvable.' });
+    }
+    const isAdmin = Boolean(req.user.is_admin);
+    if (!isAdmin && rows[0].user_id !== req.user.id) {
+      return res.status(403).json({
+        ok: false,
+        error: 'Tu peux seulement écrire au sujet de tes propres annonces.',
+      });
+    }
+    const message = await insertMessage({
+      listingId,
+      senderUserId: req.user.id,
+      senderRole: isAdmin ? 'admin' : 'seller',
+      recipientRole: isAdmin ? 'seller' : 'admin',
+      body: text,
+      transactionReference: isAdmin ? null : reference,
+    });
+    if (!message) {
+      return res.status(503).json({ ok: false, error: 'Message non envoyé. Réessaye dans un instant.' });
+    }
+    res.status(201).json({ ok: true, message });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Marquer comme lus les messages qui me sont adressés, pour une conversation
+// (listing_id), pour des messages précis (ids), ou tous (sans paramètre).
+app.post('/api/messages/read', requireDb, auth, async (req, res, next) => {
+  try {
+    const { listing_id, ids } = req.body || {};
+    const isAdmin = Boolean(req.user.is_admin);
+    const conditions = ['is_read = FALSE'];
+    const params = [];
+    if (isAdmin) {
+      // Messages des vendeurs à l'admin, plus ceux adressés à l'admin comme
+      // vendeur de ses propres annonces.
+      params.push(req.user.id);
+      conditions.push(
+        "(recipient_role = 'admin' OR (recipient_role = 'seller' AND listing_id IN " +
+        '(SELECT id FROM listings WHERE user_id = $' + params.length + ')))'
+      );
+    } else {
+      params.push(req.user.id);
+      conditions.push(
+        "recipient_role = 'seller' AND listing_id IN " +
+        '(SELECT id FROM listings WHERE user_id = $' + params.length + ')'
+      );
+    }
+    const listingId = parseInt(listing_id, 10);
+    if (Number.isInteger(listingId)) {
+      params.push(listingId);
+      conditions.push('listing_id = $' + params.length);
+    }
+    if (Array.isArray(ids) && ids.length) {
+      const cleanIds = ids.map((i) => parseInt(i, 10)).filter(Number.isInteger);
+      if (cleanIds.length) {
+        params.push(cleanIds);
+        conditions.push('id = ANY($' + params.length + ')');
+      }
+    }
+    const { rowCount } = await dbQuery(
+      'UPDATE messages SET is_read = TRUE WHERE ' + conditions.join(' AND '),
+      params
+    );
+    res.json({
+      ok: true,
+      marked: rowCount,
+      unread_count: await unreadMessagesCount(req.user),
+    });
   } catch (err) {
     next(err);
   }
