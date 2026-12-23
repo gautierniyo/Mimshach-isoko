@@ -33,6 +33,7 @@ const ICON_PATHS = {
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
   send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>'
 };
 function icon(name) {
@@ -427,8 +428,15 @@ function renderListings(listings) {
         '<p class="card-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
         '<h2 class="card-title">' + esc(l.title) + '</h2>' +
         '<p class="card-meta">' + icon('pin') + '<span>' + esc(l.city || '') + '</span></p>' +
+        '<a class="btn btn-primary card-buy" href="' + esc(buyWhatsAppUrl(l.phone, buyListingText(l))) +
+          '" target="_blank" rel="noopener" aria-label="Acheter : ' + esc(l.title) + '">' +
+          icon('cart') + 'Acheter</a>' +
       '</div>';
-    card.addEventListener('click', function () { showDetail(l.id); });
+    card.addEventListener('click', function (e) {
+      // Le bouton Acheter ouvre WhatsApp sans ouvrir le détail de l'annonce.
+      if (e.target.closest('.card-buy')) return;
+      showDetail(l.id);
+    });
     listingsGrid.appendChild(card);
   });
 }
@@ -447,6 +455,34 @@ function listingShareText(l) {
   return l.title + ' — ' + formatPrice(l.price_fbu) + ' (' + (l.city || 'Burundi') + ')\n' +
     'À voir sur Mimshach Isoko, la marketplace pour tout le Burundi :\n' +
     listingShareUrl(l.id);
+}
+
+/* ---------- Acheter : contact direct du vendeur sur WhatsApp ---------- */
+
+// Prix affichable dans un message d'achat, ou '' si le prix est absent/nul.
+function buyPricePart(price) {
+  const n = Number(price);
+  return isFinite(n) && n > 0 ? ' à ' + formatPrice(n) : '';
+}
+
+// Message pré-rempli pour acheter une annonce entière.
+function buyListingText(l) {
+  return 'Bonjour, je veux acheter « ' + l.title + ' »' + buyPricePart(l.price_fbu) +
+    ', vu sur Mimshach Isoko' + (l.city ? ' (' + l.city + ')' : '') +
+    '. Est-ce encore disponible ?\n' + listingShareUrl(l.id);
+}
+
+// Message pré-rempli pour acheter un article précis d'une boutique.
+function buyItemText(l, it) {
+  return 'Bonjour, je veux acheter « ' + it.name + ' »' + buyPricePart(it.price_fbu) +
+    ', vu sur Mimshach Isoko dans l\u2019annonce « ' + l.title + ' »' +
+    (l.city ? ' (' + l.city + ')' : '') +
+    '. Est-il encore disponible ?\n' + listingShareUrl(l.id);
+}
+
+// Lien WhatsApp direct vers le vendeur, message d'achat déjà écrit.
+function buyWhatsAppUrl(phone, text) {
+  return 'https://wa.me/' + phoneForWhatsApp(phone) + '?text=' + encodeURIComponent(text);
 }
 
 async function copyText(text) {
@@ -485,7 +521,6 @@ async function showDetail(id) {
 function renderDetail(l) {
   const content = document.getElementById('detail-content');
   const phone = l.phone || '';
-  const waNumber = phoneForWhatsApp(phone);
   const telNumber = '+257' + normalizePhone(phone);
   const hasPhotos = l.photos && l.photos.length;
   let photosHtml = '<div class="detail-photo-wrap">' +
@@ -522,7 +557,13 @@ function renderDetail(l) {
             : '<img class="detail-item-photo" src="logo.jpg" alt="Mimshach Isoko">') +
           '<div class="detail-item-info">' +
             '<p class="detail-item-name">' + esc(it.name) + '</p>' +
-            '<p class="detail-item-price">' + esc(formatPrice(it.price_fbu)) + '</p>' +
+            (Number(it.price_fbu) > 0
+              ? '<p class="detail-item-price">' + esc(formatPrice(it.price_fbu)) + '</p>'
+              : '') +
+            '<a class="btn btn-primary detail-item-buy" href="' +
+              esc(buyWhatsAppUrl(phone, buyItemText(l, it))) +
+              '" target="_blank" rel="noopener" aria-label="Acheter : ' + esc(it.name) + '">' +
+              icon('cart') + 'Acheter</a>' +
           '</div>' +
         '</div>';
       }).join('') +
@@ -563,8 +604,10 @@ function renderDetail(l) {
     '<p class="share-hint">Partage cette annonce sur WhatsApp, Facebook ou ailleurs : ' +
     'la personne verra l’annonce et pourra aussi visiter toutes les autres annonces du site.</p>' +
     '<div class="detail-sticky-bar">' +
-      '<a class="btn btn-primary" href="tel:' + esc(telNumber) + '">' + icon('phone') + 'Appeler</a>' +
-      '<a class="btn btn-whatsapp" href="https://wa.me/' + esc(waNumber) + '" target="_blank" rel="noopener">' + WHATSAPP_ICON + 'WhatsApp</a>' +
+      '<a class="btn btn-primary detail-buy" href="' + esc(buyWhatsAppUrl(phone, buyListingText(l))) +
+        '" target="_blank" rel="noopener" aria-label="Acheter : ' + esc(l.title) + '">' +
+        icon('cart') + 'Acheter</a>' +
+      '<a class="btn btn-secondary" href="tel:' + esc(telNumber) + '">' + icon('phone') + 'Appeler</a>' +
       '<button type="button" class="btn btn-secondary" id="share-sticky">' + icon('share') + 'Partager</button>' +
     '</div>';
   // Photo principale cliquable en grand, miniatures pour changer de photo.

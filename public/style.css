@@ -295,6 +295,13 @@ a { color: var(--blue-800); }
 }
 .card-meta svg { width: 15px; height: 15px; flex: 0 0 15px; color: var(--orange); }
 .card-meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Bouton Acheter sur la carte : contact direct du vendeur sur WhatsApp. */
+.card-buy {
+  margin-top: var(--sp-3); width: 100%;
+  min-height: 44px; padding: 0 var(--sp-3);
+  font-size: .94rem;
+}
+.card-buy svg { width: 17px; height: 17px; flex: 0 0 17px; }
 
 /* Squelettes de chargement */
 .skeleton-card {
@@ -463,11 +470,22 @@ a { color: var(--blue-800); }
 .detail-items-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); }
 @media (min-width: 640px) { .detail-items-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 980px) { .detail-items-grid { grid-template-columns: repeat(4, 1fr); } }
-.detail-item { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: #fff; }
+.detail-item {
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  overflow: hidden; background: #fff;
+  display: flex; flex-direction: column;
+}
 .detail-item-photo { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; cursor: zoom-in; background: var(--blue-50); }
-.detail-item-info { padding: var(--sp-3); }
+.detail-item-info { padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); flex: 1; }
 .detail-item-name { font-weight: 650; font-size: .94rem; line-height: 1.35; }
-.detail-item-price { color: var(--orange-600); font-weight: 800; margin-top: 2px; }
+.detail-item-price { color: var(--orange-600); font-weight: 800; }
+/* Bouton Acheter de l'article : WhatsApp du vendeur, message déjà écrit. */
+.detail-item-buy {
+  margin-top: auto; width: 100%;
+  min-height: 44px; padding: 0 var(--sp-3);
+  font-size: .94rem;
+}
+.detail-item-buy svg { width: 17px; height: 17px; flex: 0 0 17px; }
 .detail-share { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-5); }
 .detail-share .btn { flex: 1 1 160px; }
 .share-hint { color: var(--muted); font-size: .9rem; margin-top: var(--sp-3); text-align: center; }
@@ -482,6 +500,8 @@ a { color: var(--blue-800); }
   box-shadow: 0 -8px 24px rgba(13, 47, 102, .1);
 }
 .detail-sticky-bar .btn { flex: 1; min-height: 54px; padding: 0 var(--sp-3); }
+/* Acheter est l'action principale de la barre : un peu plus large. */
+.detail-sticky-bar .detail-buy { flex: 1.35; }
 @media (min-width: 760px) {
   .detail-sticky-bar { left: 50%; right: auto; transform: translateX(-50%); width: min(720px, calc(100% - 32px)); border-radius: var(--r-lg); border: 1px solid var(--line); bottom: calc(var(--nav-h) + 14px); }
 }
