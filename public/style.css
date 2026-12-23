@@ -52,7 +52,7 @@ body {
   max-width: 100%; overflow-x: hidden; overflow-x: clip;
   overscroll-behavior-x: none;
 }
-body.view-detail-active { padding-bottom: calc(var(--nav-h) + 76px + env(safe-area-inset-bottom, 0px)); }
+body.view-detail-active { padding-bottom: calc(var(--nav-h) + 96px + env(safe-area-inset-bottom, 0px)); }
 img, svg, video { max-width: 100%; }
 img { display: block; }
 button { font-family: inherit; cursor: pointer; }
@@ -691,9 +691,25 @@ a { color: var(--blue-800); }
   background: linear-gradient(140deg, var(--orange-400), var(--orange-600));
   border-color: transparent; color: #fff; box-shadow: var(--shadow-orange);
 }
+/* Barre d'envoi du formulaire de vente : carte flottante propre, fond
+   plein, qui ne laisse jamais le texte CGU flotter sur les champs. */
 .sell-submit-bar {
   position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--sp-3));
-  z-index: 20; padding-top: var(--sp-2);
+  z-index: 20;
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  max-width: 100%; min-width: 0;
+  padding: var(--sp-3);
+  background: rgba(255, 255, 255, .97);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-lg);
+}
+.sell-submit-bar .btn { width: 100%; min-width: 0; }
+/* Les champs du formulaire de vente se dégagent de la barre flottante
+   et de la navigation basse quand on fait défiler ou qu'on les touche. */
+#sell-form .form-card, #sell-form label {
+  scroll-margin-bottom: calc(var(--nav-h) + 176px + env(safe-area-inset-bottom, 0px));
 }
 .sell-item-row {
   border: 1px solid var(--line); border-radius: var(--r-lg);
@@ -1108,12 +1124,14 @@ a { color: var(--blue-800); }
   font-size: .95rem; line-height: 1.5; overflow-wrap: anywhere;
 }
 .sell-legal-note {
-  color: var(--muted); font-size: .9rem; text-align: center;
-  margin-bottom: var(--sp-2); overflow-wrap: anywhere;
+  color: var(--muted); font-size: .88rem; line-height: 1.45; text-align: center;
+  margin: 0; padding: 0 var(--sp-2); overflow-wrap: anywhere;
 }
 
 @media (max-width: 430px) {
   .legal-card { padding: var(--sp-4); }
   .legal-title { font-size: 1.25rem; }
   .legal-card h2 { font-size: 1.04rem; }
+  .sell-submit-bar { padding: var(--sp-3); border-radius: var(--r-lg); }
+  .sell-legal-note { font-size: .85rem; }
 }
