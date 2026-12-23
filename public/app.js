@@ -95,7 +95,8 @@ const state = {
   detailListingId: null,
   pendingDeclareId: null,   // annonce pour laquelle ouvrir le formulaire de paiement
   messagesFocusId: null,    // conversation à ouvrir en arrivant dans Messages
-  unreadMessages: 0         // messages non lus (badge)
+  unreadMessages: 0,        // messages non lus (badge)
+  legalReturnView: 'home'   // vue où revenir après lecture des CGU / confidentialité
 };
 
 // Photos choisies dans le formulaire de vente (tableau de { mime, data }).
@@ -217,7 +218,7 @@ lightboxEl.addEventListener('click', function (e) {
 
 /* ---------- Navigation par onglets (sans rechargement) ---------- */
 
-const VIEWS = ['home', 'detail', 'sell', 'my-listings', 'messages', 'account', 'admin'];
+const VIEWS = ['home', 'detail', 'sell', 'my-listings', 'messages', 'account', 'admin', 'cgu', 'confidentialite'];
 
 function showView(name) {
   // Si un changement de mot de passe est imposé, tout mène au compte.
@@ -233,7 +234,9 @@ function showView(name) {
   document.querySelectorAll('.nav-btn').forEach(function (btn) {
     // La vue Messages n'a pas son propre onglet : on éclaire « Compte ».
     btn.classList.toggle('active',
-      btn.dataset.view === name || (name === 'messages' && btn.dataset.view === 'account'));
+      btn.dataset.view === name ||
+      (name === 'messages' && btn.dataset.view === 'account') ||
+      ((name === 'cgu' || name === 'confidentialite') && btn.dataset.view === state.legalReturnView));
   });
   hideFlash();
   window.scrollTo({ top: 0 });
@@ -257,6 +260,26 @@ document.querySelectorAll('[data-goto]').forEach(function (btn) {
 });
 document.getElementById('detail-back').addEventListener('click', function () {
   showView('home');
+});
+
+/* ---------- Pages légales (CGU / confidentialité) ---------- */
+
+// Ouvre une page légale en mémorisant la vue de retour, pour ne pas perdre
+// les valeurs déjà saisies dans les formulaires (elles restent dans le DOM).
+function openLegal(name) {
+  if (state.currentView !== 'cgu' && state.currentView !== 'confidentialite') {
+    state.legalReturnView = state.currentView;
+  }
+  showView(name);
+}
+document.querySelectorAll('[data-legal]').forEach(function (btn) {
+  btn.addEventListener('click', function (e) { e.preventDefault(); openLegal(btn.dataset.legal); });
+});
+document.getElementById('cgu-back').addEventListener('click', function () {
+  showView(state.legalReturnView || 'home');
+});
+document.getElementById('confidentialite-back').addEventListener('click', function () {
+  showView(state.legalReturnView || 'home');
 });
 
 /* ---------- Réglages (frais, durée, numéro) ---------- */
@@ -1354,6 +1377,11 @@ document.getElementById('login-form').addEventListener('submit', async function 
 // Création de compte
 document.getElementById('register-form').addEventListener('submit', async function (e) {
   e.preventDefault();
+  if (!document.getElementById('register-accept').checked) {
+    showFlash('Pour créer ton compte, coche la case : tu dois accepter les Conditions Générales d\u2019Utilisation et la Politique de confidentialité.', 'error');
+    document.getElementById('register-accept').focus();
+    return;
+  }
   const body = {
     name: document.getElementById('register-name').value.trim(),
     phone: normalizePhone(document.getElementById('register-phone').value),

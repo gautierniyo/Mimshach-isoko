@@ -187,6 +187,7 @@
           </section>
 
           <div class="sell-submit-bar">
+            <p class="sell-legal-note">En publiant, vous acceptez les <button type="button" class="legal-inline-link" data-legal="cgu">Conditions d’utilisation</button>.</p>
             <button type="submit" class="btn btn-primary btn-block btn-large">Créer l'annonce</button>
           </div>
         </form>
@@ -305,6 +306,10 @@
             <label>Mot de passe *
               <input type="password" id="register-password" required minlength="4" autocomplete="new-password">
             </label>
+            <div class="accept-terms">
+              <input type="checkbox" id="register-accept" aria-describedby="register-accept-label">
+              <label id="register-accept-label" for="register-accept">J’accepte les <button type="button" class="legal-inline-link" data-legal="cgu">Conditions Générales d’Utilisation</button> et la <button type="button" class="legal-inline-link" data-legal="confidentialite">Politique de confidentialité</button></label>
+            </div>
             <button type="submit" class="btn btn-primary btn-block btn-large">Créer mon compte</button>
           </form>
         </div>
@@ -405,6 +410,180 @@
         </form>
       </div>
     </section>
+    <!-- ============ VUE CGU ============ -->
+    <section id="view-cgu" class="view hidden">
+      <button class="legal-back" id="cgu-back" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Retour
+      </button>
+      <article class="legal-card">
+        <h1 class="legal-title">Mimshach Isoko — Conditions Générales d&#x27;Utilisation (CGU)</h1>
+        <p class="legal-updated">Dernière mise à jour : 24 décembre 2026</p>
+        <h2>1. Présentation</h2>
+        <p>Mimshach Isoko est une marketplace en ligne pour tout le Burundi. Elle permet aux vendeurs de publier des annonces (location de maisons, maisons et parcelles à vendre, électroménager, habits, voitures et autres articles) et aux acheteurs de les consulter et de contacter directement les vendeurs.</p>
+        <p>En utilisant Mimshach Isoko, vous acceptez les présentes Conditions Générales d&#x27;Utilisation. Si vous n&#x27;êtes pas d&#x27;accord, n&#x27;utilisez pas la plateforme.</p>
+        <h2>2. Le rôle de Mimshach Isoko</h2>
+        <p>Mimshach Isoko est un intermédiaire de mise en relation. La plateforme héberge les annonces et facilite le contact entre acheteurs et vendeurs.</p>
+        <p>Mimshach Isoko n&#x27;est ni le vendeur, ni l&#x27;acheteur des articles annoncés. La vente, le paiement du prix de l&#x27;article, la livraison et l&#x27;état de l&#x27;article se règlent directement entre l&#x27;acheteur et le vendeur. Mimshach Isoko ne prend aucune commission sur les ventes.</p>
+        <h2>3. Comptes vendeurs</h2>
+        <ul>
+          <li>Pour publier une annonce, le vendeur crée un compte avec son nom, son numéro de téléphone et un mot de passe.</li>
+          <li>Le vendeur est responsable de l&#x27;exactitude de ses informations et de la sécurité de son mot de passe.</li>
+          <li>Un compte est personnel. Il est interdit d&#x27;utiliser le compte d&#x27;une autre personne.</li>
+          <li>Mimshach Isoko peut suspendre ou supprimer un compte en cas de fraude, d&#x27;annonces interdites ou de violation des présentes conditions.</li>
+        </ul>
+        <h2>4. Publication des annonces</h2>
+        <ul>
+          <li>Le vendeur paie <strong>10 000 FBu par annonce pour 30 jours</strong> de publication.</li>
+          <li>L&#x27;acheteur ne paie rien et n&#x27;a pas besoin de compte pour consulter les annonces et contacter les vendeurs.</li>
+          <li>Chaque annonce affiche publiquement : titre, description, prix, ville, adresse ou quartier, numéro de téléphone du vendeur et photos. En publiant, le vendeur accepte que ces informations soient visibles par tous.</li>
+          <li>Les petits vendeurs peuvent publier une seule annonce « boutique » contenant plusieurs articles, chacun avec son nom, son prix et sa photo.</li>
+          <li>L&#x27;annonce devient visible après vérification du paiement par l&#x27;équipe Mimshach Isoko.</li>
+          <li>Après 30 jours, l&#x27;annonce expire. Le vendeur peut la renouveler en payant à nouveau 10 000 FBu pour 30 jours.</li>
+        </ul>
+        <h2>5. Paiement</h2>
+        <ul>
+          <li>Le paiement se fait uniquement par <strong>Lumicash</strong> au numéro de la plateforme : <strong>67 304 753</strong>.</li>
+          <li>Après le paiement, le vendeur déclare son paiement dans l&#x27;application en envoyant la <strong>référence de transaction reçue par SMS de Lumicash</strong>. Cette référence est différente du code de l&#x27;annonce (par exemple MB-XXXXXX), qui est donné par l&#x27;application.</li>
+          <li>L&#x27;annonce est publiée après vérification manuelle du paiement par l&#x27;équipe Mimshach Isoko.</li>
+          <li>En cas d&#x27;erreur de paiement ou de référence introuvable, le vendeur contacte l&#x27;équipe au 67 304 753.</li>
+          <li>Le paiement d&#x27;une annonce déjà publiée n&#x27;est pas remboursable, sauf erreur de la plateforme (par exemple double paiement vérifié).</li>
+        </ul>
+        <h2>6. Obligations du vendeur</h2>
+        <p>Le vendeur s&#x27;engage à :</p>
+        <ul>
+          <li>publier uniquement des articles qu&#x27;il a le droit de vendre ;</li>
+          <li>donner des informations vraies : prix réel, état réel, photos réelles de l&#x27;article ;</li>
+          <li>répondre honnêtement aux acheteurs ;</li>
+          <li>ne pas demander de paiement à l&#x27;acheteur au nom de Mimshach Isoko.</li>
+        </ul>
+        <h2>7. Annonces et comportements interdits</h2>
+        <p>Il est interdit de publier :</p>
+        <ul>
+          <li>des articles volés, contrefaits ou illégaux ;</li>
+          <li>des armes, des drogues ou tout produit interdit par la loi burundaise ;</li>
+          <li>de fausses annonces destinées à tromper ou à escroquer ;</li>
+          <li>des contenus offensants, discriminatoires ou contraires aux bonnes mœurs ;</li>
+          <li>les informations personnelles d&#x27;une autre personne sans son accord.</li>
+        </ul>
+        <p>Mimshach Isoko peut retirer sans préavis toute annonce qui viole ces règles, sans remboursement.</p>
+        <h2>8. Acheteurs : conseils de sécurité</h2>
+        <ul>
+          <li>Vérifiez l&#x27;article avant de payer.</li>
+          <li>Rencontrez le vendeur dans un lieu public quand c&#x27;est possible.</li>
+          <li>Ne payez jamais à l&#x27;avance une personne que vous ne connaissez pas sans vérification.</li>
+          <li>Mimshach Isoko ne demande jamais d&#x27;argent aux acheteurs. Toute personne qui demande un paiement au nom de la plateforme à un acheteur est un escroc : signalez-la au 67 304 753.</li>
+        </ul>
+        <h2>9. Messagerie dans l&#x27;application</h2>
+        <p>L&#x27;application permet au vendeur et à l&#x27;équipe Mimshach Isoko d&#x27;échanger des messages au sujet d&#x27;une annonce, notamment l&#x27;envoi du code de l&#x27;annonce et de la référence de transaction. Ces messages doivent rester respectueux et liés à l&#x27;annonce.</p>
+        <h2>10. Propriété intellectuelle</h2>
+        <p>Le nom « Mimshach Isoko », le logo et le design de la plateforme appartiennent à Mimshach Isoko. Les photos et descriptions des annonces appartiennent aux vendeurs, qui autorisent Mimshach Isoko à les afficher sur la plateforme et à les partager pour promouvoir l&#x27;annonce (par exemple sur WhatsApp ou Facebook) pendant sa durée de publication.</p>
+        <h2>11. Disponibilité du service</h2>
+        <p>Mimshach Isoko fait de son mieux pour garder la plateforme disponible, mais ne garantit pas un fonctionnement sans interruption. Des maintenances ou des problèmes techniques peuvent survenir.</p>
+        <h2>12. Responsabilité</h2>
+        <p>Mimshach Isoko n&#x27;est pas responsable :</p>
+        <ul>
+          <li>de la qualité, de l&#x27;état ou de la livraison des articles vendus ;</li>
+          <li>des accords conclus entre acheteurs et vendeurs ;</li>
+          <li>des pertes causées par de fausses informations publiées par un vendeur.</li>
+        </ul>
+        <p>La responsabilité de la plateforme, si elle est engagée, est limitée au montant payé par le vendeur pour l&#x27;annonce concernée.</p>
+        <h2>13. Modification des conditions</h2>
+        <p>Mimshach Isoko peut modifier les présentes conditions. La version en vigueur est celle affichée sur la plateforme. L&#x27;utilisation continue de la plateforme après modification vaut acceptation.</p>
+        <h2>14. Droit applicable et contact</h2>
+        <p>Les présentes conditions sont régies par le droit de la République du Burundi.</p>
+        <p>Pour toute question : <strong>67 304 753</strong> (appel ou WhatsApp).</p>
+      </article>
+    </section>
+
+    <!-- ============ VUE CONFIDENTIALITE ============ -->
+    <section id="view-confidentialite" class="view hidden">
+      <button class="legal-back" id="confidentialite-back" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Retour
+      </button>
+      <article class="legal-card">
+        <h1 class="legal-title">Mimshach Isoko — Politique de confidentialité</h1>
+        <p class="legal-updated">Dernière mise à jour : 24 décembre 2026</p>
+        <p>Cette politique explique, en langage simple, quelles informations Mimshach Isoko collecte, pourquoi, et comment elles sont protégées.</p>
+        <h2>1. Informations que nous collectons</h2>
+        <p><strong>Quand un vendeur crée un compte :</strong></p>
+        <ul>
+          <li>son nom ;</li>
+          <li>son numéro de téléphone ;</li>
+          <li>son mot de passe, stocké de manière chiffrée (haché) : personne, même l&#x27;équipe Mimshach Isoko, ne peut le lire.</li>
+        </ul>
+        <p><strong>Quand un vendeur publie une annonce :</strong></p>
+        <ul>
+          <li>le titre, la description, le prix, la ville, l&#x27;adresse ou le quartier ;</li>
+          <li>les photos de l&#x27;article ou de la boutique ;</li>
+          <li>les articles de la boutique (nom, prix, photo) ;</li>
+          <li>la référence de transaction Lumicash déclarée, et la capture d&#x27;écran du paiement si le vendeur l&#x27;envoie.</li>
+        </ul>
+        <p><strong>Messages dans l&#x27;application :</strong></p>
+        <ul>
+          <li>les messages échangés entre le vendeur et l&#x27;équipe Mimshach Isoko au sujet d&#x27;une annonce.</li>
+        </ul>
+        <p><strong>Visiteurs du site :</strong></p>
+        <ul>
+          <li>un compteur de visites anonyme : un identifiant aléatoire est gardé dans le navigateur de l&#x27;appareil pour compter les visiteurs uniques par jour. Il ne contient ni nom, ni numéro, ni localisation précise.</li>
+        </ul>
+        <p>Nous ne collectons pas de données bancaires. Le paiement se fait par Lumicash, en dehors de l&#x27;application.</p>
+        <h2>2. Informations publiques</h2>
+        <p>Les informations d&#x27;une annonce publiée sont <strong>visibles par tous</strong> : titre, description, prix, ville, adresse ou quartier, photos et numéro de téléphone du vendeur. C&#x27;est le principe de la plateforme : l&#x27;acheteur contacte directement le vendeur.</p>
+        <p>En publiant une annonce, le vendeur accepte cette visibilité. Il ne doit pas publier d&#x27;informations qu&#x27;il ne veut pas rendre publiques.</p>
+        <h2>3. Pourquoi nous utilisons ces informations</h2>
+        <ul>
+          <li>Créer et gérer le compte du vendeur.</li>
+          <li>Publier, afficher et faire expirer les annonces.</li>
+          <li>Vérifier les paiements Lumicash avant publication.</li>
+          <li>Permettre la messagerie entre le vendeur et l&#x27;équipe.</li>
+          <li>Compter les visiteurs pour améliorer le service.</li>
+          <li>Promouvoir les annonces (partage sur WhatsApp, Facebook ou Instagram) pendant leur durée de publication.</li>
+          <li>Prévenir la fraude et les abus.</li>
+        </ul>
+        <h2>4. Partage des informations</h2>
+        <p>Nous ne vendons pas vos informations personnelles.</p>
+        <p>Nous ne les partageons qu&#x27;avec :</p>
+        <ul>
+          <li>les visiteurs du site, pour les informations publiques des annonces ;</li>
+          <li>nos prestataires techniques d&#x27;hébergement et de base de données, uniquement pour faire fonctionner la plateforme ;</li>
+          <li>les autorités, si la loi burundaise l&#x27;exige.</li>
+        </ul>
+        <h2>5. Conservation des données</h2>
+        <ul>
+          <li>Les annonces expirées peuvent être conservées un temps raisonnable pour la gestion du compte et la preuve des paiements, puis supprimées ou archivées.</li>
+          <li>Le vendeur peut demander la suppression de son compte et de ses annonces en contactant l&#x27;équipe au 67 304 753.</li>
+        </ul>
+        <h2>6. Sécurité</h2>
+        <ul>
+          <li>Les mots de passe sont stockés chiffrés (hachés) et ne peuvent pas être lus.</li>
+          <li>L&#x27;accès administrateur est réservé à l&#x27;équipe Mimshach Isoko.</li>
+          <li>Malgré ces mesures, aucun système n&#x27;est parfait : protégez votre mot de passe et ne le partagez avec personne. L&#x27;équipe Mimshach Isoko ne vous demandera jamais votre mot de passe.</li>
+        </ul>
+        <h2>7. Vos droits</h2>
+        <p>Vous pouvez à tout moment :</p>
+        <ul>
+          <li>demander quelles informations nous avons sur vous ;</li>
+          <li>corriger vos informations ;</li>
+          <li>demander la suppression de votre compte et de vos annonces.</li>
+        </ul>
+        <p>Contact : <strong>67 304 753</strong> (appel ou WhatsApp).</p>
+        <h2>8. Cookies et stockage local</h2>
+        <p>La plateforme utilise le stockage local du navigateur pour :</p>
+        <ul>
+          <li>garder votre session connectée ;</li>
+          <li>compter les visiteurs de manière anonyme.</li>
+        </ul>
+        <p>Il n&#x27;y a pas de cookies publicitaires et pas de suivi à des fins de publicité.</p>
+        <h2>9. Enfants</h2>
+        <p>Mimshach Isoko s&#x27;adresse aux personnes majeures ou agissant avec l&#x27;accord de leur représentant légal pour vendre. Les acheteurs mineurs doivent être accompagnés d&#x27;un adulte pour toute transaction.</p>
+        <h2>10. Modifications</h2>
+        <p>Cette politique peut être mise à jour. La version en vigueur est celle affichée sur la plateforme, avec sa date de mise à jour.</p>
+        <h2>11. Contact</h2>
+        <p>Pour toute question sur vos informations personnelles : <strong>67 304 753</strong> (appel ou WhatsApp).</p>
+      </article>
+    </section>
   </main>
 
   <!-- Visionneuse photo en grand -->
@@ -436,6 +615,11 @@
             WhatsApp</a>
         </div>
       </div>
+      <nav class="footer-legal" aria-label="Informations légales">
+        <button type="button" class="footer-legal-link" data-legal="cgu">Conditions d’utilisation</button>
+        <span class="footer-legal-sep" aria-hidden="true">•</span>
+        <button type="button" class="footer-legal-link" data-legal="confidentialite">Confidentialité</button>
+      </nav>
       <p class="footer-small">© 2026 Mimshach Isoko — Achetez • Vendez • Évoluez<br>La marketplace pour tout le Burundi</p>
     </div>
   </footer>
