@@ -300,7 +300,6 @@ async function loadSettings() {
 const listingsGrid = document.getElementById('listings-grid');
 const listingsEmpty = document.getElementById('listings-empty');
 const listingsLoading = document.getElementById('listings-loading');
-const filterCity = document.getElementById('filter-city');
 const filterCategory = document.getElementById('filter-category');
 
 // Remplit la liste des catégories (une seule fois).
@@ -352,25 +351,179 @@ document.getElementById('search-form').addEventListener('submit', function (e) {
   if (state.currentView !== 'home') showView('home');
   else loadListings();
 });
-filterCity.addEventListener('change', loadListings);
-
-// Tri côté client sur les annonces déjà chargées (plus récentes / prix).
 let lastListings = [];
-document.getElementById('sort-listings').addEventListener('change', function () {
-  renderListings(lastListings);
-});
 
 // Bouton de l'état vide : efface recherche et filtres, recharge tout.
 const listingsResetBtn = document.getElementById('listings-reset');
 if (listingsResetBtn) {
   listingsResetBtn.addEventListener('click', function () {
     document.getElementById('search-q').value = '';
-    filterCity.value = '';
     filterCategory.value = '';
-    document.getElementById('sort-listings').value = 'recent';
     syncCategoryChips();
     loadListings();
   });
+}
+
+
+/* ---------- Vitrine d'accueil (carrousel) ---------- */
+
+// Visuels par défaut : ils expliquent ce que fait la marketplace, même
+// quand il n'y a pas encore d'annonce avec photo à montrer.
+const SHOWCASE_DEFAULTS = [
+  {
+    icon: 'bag',
+    badge: 'Vendre',
+    title: 'Vendez sur Mimshach Isoko',
+    sub: '10 000 FBu pour 30 jours, partout au Burundi',
+    goto: 'sell'
+  },
+  {
+    icon: 'chat',
+    badge: 'Acheter',
+    title: 'Achetez en contact direct avec le vendeur',
+    sub: 'Prix affichés, sans surprise, sans intermédiaire',
+    goto: null
+  },
+  {
+    icon: 'pin',
+    badge: 'Partout au Burundi',
+    title: 'Maisons, voitures, habits, boutiques…',
+    sub: 'La marketplace pour tout le Burundi',
+    goto: null
+  }
+];
+
+const showcaseEl = document.getElementById('showcase');
+const showcaseTrack = document.getElementById('showcase-track');
+const showcaseDots = document.getElementById('showcase-dots');
+let showcaseIndex = 0;
+let showcaseTimer = null;
+let showcasePaused = false;
+const showcaseReducedMotion = window.matchMedia &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function showcaseSlides() {
+  return showcaseTrack.querySelectorAll('.showcase-slide');
+}
+
+function showcaseGoTo(index) {
+  const slides = showcaseSlides();
+  if (!slides.length) return;
+  showcaseIndex = ((index % slides.length) + slides.length) % slides.length;
+  slides.forEach(function (slide, i) {
+    slide.classList.toggle('active', i === showcaseIndex);
+  });
+  showcaseDots.querySelectorAll('.showcase-dot').forEach(function (dot, i) {
+    dot.classList.toggle('active', i === showcaseIndex);
+  });
+}
+
+function showcaseRestartTimer() {
+  if (showcaseTimer) { clearInterval(showcaseTimer); showcaseTimer = null; }
+  if (showcaseReducedMotion || showcasePaused) return;
+  if (showcaseSlides().length < 2) return;
+  showcaseTimer = setInterval(function () {
+    if (state.currentView === 'home' && !document.hidden) {
+      showcaseGoTo(showcaseIndex + 1);
+    }
+  }, 4000);
+}
+
+function showcaseSyncDots() {
+  const count = showcaseSlides().length;
+  showcaseDots.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'showcase-dot' + (i === showcaseIndex ? ' active' : '');
+    showcaseDots.appendChild(dot);
+  }
+}
+
+// Reconstruit la vitrine : d'abord les photos des annonces publiées
+// (5 au maximum), puis les 3 visuels explicatifs par défaut.
+function buildShowcase(listings) {
+  if (!showcaseTrack) return;
+  const withPhotos = (listings || []).filter(function (l) {
+    return l.photos && l.photos.length;
+  }).slice(0, 5);
+  showcaseTrack.innerHTML = '';
+
+  withPhotos.forEach(function (l) {
+    const slide = document.createElement('button');
+    slide.type = 'button';
+    slide.className = 'showcase-slide';
+    slide.setAttribute('aria-label', 'Voir l\u2019annonce : ' + (l.title || ''));
+    const subParts = [];
+    if (l.city) subParts.push(esc(l.city));
+    slide.innerHTML =
+      '<img class="showcase-photo" src="' + photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '">' +
+      '<span class="showcase-caption">' +
+        '<span class="showcase-badge">À la une</span>' +
+        '<span class="showcase-title">' + esc(l.title) + '</span>' +
+        '<span class="showcase-sub"><span class="showcase-price">' + esc(formatPrice(l.price_fbu)) + '</span>' +
+          (subParts.length ? ' • ' + subParts.join(' • ') : '') + '</span>' +
+      '</span>';
+    const img = slide.querySelector('img.showcase-photo');
+    img.addEventListener('error', function () {
+      // Photo illisible : on retire cette diapositive de la vitrine.
+      const wasActive = slide.classList.contains('active');
+      slide.remove();
+      if (showcaseIndex >= showcaseSlides().length) showcaseIndex = 0;
+      showcaseSyncDots();
+      showcaseGoTo(wasActive ? showcaseIndex : showcaseIndex);
+      showcaseRestartTimer();
+    });
+    slide.addEventListener('click', function () { showDetail(l.id); });
+    showcaseTrack.appendChild(slide);
+  });
+
+  SHOWCASE_DEFAULTS.forEach(function (d) {
+    const slide = document.createElement('button');
+    slide.type = 'button';
+    slide.className = 'showcase-slide';
+    slide.setAttribute('aria-label', d.title);
+    slide.innerHTML =
+      '<span class="showcase-default">' +
+        '<span class="showcase-default-icon" aria-hidden="true">' + icon(d.icon) + '</span>' +
+        '<span class="showcase-badge">' + esc(d.badge) + '</span>' +
+        '<span class="showcase-title">' + esc(d.title) + '</span>' +
+        '<span class="showcase-sub">' + esc(d.sub) + '</span>' +
+      '</span>';
+    if (d.goto) {
+      slide.addEventListener('click', function () { showView(d.goto); });
+    }
+    showcaseTrack.appendChild(slide);
+  });
+
+  showcaseIndex = 0;
+  showcaseSyncDots();
+  showcaseGoTo(0);
+  showcaseRestartTimer();
+}
+
+// Pause au survol / au toucher, reprise ensuite ; balayage gauche-droite.
+if (showcaseEl) {
+  let touchStartX = null;
+  showcaseEl.addEventListener('mouseenter', function () {
+    showcasePaused = true; showcaseRestartTimer();
+  });
+  showcaseEl.addEventListener('mouseleave', function () {
+    showcasePaused = false; showcaseRestartTimer();
+  });
+  showcaseEl.addEventListener('touchstart', function (e) {
+    showcasePaused = true; showcaseRestartTimer();
+    touchStartX = e.changedTouches[0].clientX;
+  }, { passive: true });
+  showcaseEl.addEventListener('touchend', function (e) {
+    if (touchStartX !== null) {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 40) showcaseGoTo(showcaseIndex + (dx < 0 ? 1 : -1));
+      touchStartX = null;
+    }
+    showcasePaused = false; showcaseRestartTimer();
+  }, { passive: true });
+  // Visuels par défaut dès l'ouverture, remplacés/complétés au chargement.
+  buildShowcase([]);
 }
 
 function skeletonCards() {
@@ -389,24 +542,14 @@ async function loadListings() {
   const params = new URLSearchParams();
   const q = document.getElementById('search-q').value.trim();
   if (q) params.set('q', q);
-  if (filterCity.value) params.set('city', filterCity.value);
   if (filterCategory.value) params.set('category', filterCategory.value);
   try {
     const data = await api('/api/listings?' + params.toString());
     listingsLoading.classList.add('hidden');
-    // Villes proposées par l'API.
-    const previousCity = filterCity.value;
-    filterCity.innerHTML = '<option value="">Toutes les villes</option>';
-    (data.cities || []).forEach(function (city) {
-      const opt = document.createElement('option');
-      opt.value = city;
-      opt.textContent = city;
-      filterCity.appendChild(opt);
-    });
-    if (previousCity && (data.cities || []).indexOf(previousCity) !== -1) {
-      filterCity.value = previousCity;
-    }
     lastListings = data.listings || [];
+    // La vitrine montre les annonces publiées : on la reconstruit sur le
+    // chargement complet (sans recherche ni catégorie), pas sur un filtre.
+    if (!q && !filterCategory.value) buildShowcase(lastListings);
     renderListings(lastListings);
   } catch (err) {
     listingsLoading.classList.add('hidden');
@@ -428,12 +571,8 @@ function renderListings(listings) {
     return;
   }
   listingsEmpty.classList.add('hidden');
-  // Tri choisi par le visiteur, sans nouvel appel au serveur.
-  const sort = document.getElementById('sort-listings').value;
-  const sorted = listings.slice();
-  if (sort === 'price-asc') sorted.sort(function (a, b) { return Number(a.price_fbu) - Number(b.price_fbu); });
-  else if (sort === 'price-desc') sorted.sort(function (a, b) { return Number(b.price_fbu) - Number(a.price_fbu); });
-  sorted.forEach(function (l) {
+  // Ordre renvoyé par le serveur : les plus récentes d'abord.
+  listings.forEach(function (l) {
     const card = document.createElement('article');
     card.className = 'card';
     const meta = categoryMeta(l.category);
