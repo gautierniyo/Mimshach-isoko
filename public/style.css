@@ -327,6 +327,16 @@ a { color: var(--blue-800); }
 .cat-services .cat-tile-icon { background: #e0f7fa; color: #006064; }
 .cat-emplois .cat-tile-icon { background: #ede7f6; color: #4527a0; }
 .cat-animaux .cat-tile-icon { background: #f1f8e9; color: #558b2f; }
+.cat-restaurant .cat-tile-icon { background: #ffe9e0; color: #d84315; }
+.cat-bar .cat-tile-icon { background: #e1bee7; color: #6a1b9a; }
+.cat-patisserie .cat-tile-icon { background: #fff0f6; color: #d6336c; }
+.cat-hotel .cat-tile-icon { background: #e3f2fd; color: #0277bd; }
+.cat-pharmacie .cat-tile-icon { background: #e6f4ea; color: #137333; }
+.cat-salon-beaute .cat-tile-icon { background: #f8e1f4; color: #9c27b0; }
+.cat-coiffure-hommes .cat-tile-icon { background: #eceff1; color: #37474f; }
+.cat-magasin .cat-tile-icon { background: #e8f6f3; color: #117a65; }
+.cat-alimentation .cat-tile-icon { background: #f9fbe7; color: #9e9d24; }
+.cat-supermarche .cat-tile-icon { background: #e0f2f1; color: #00695c; }
 .cat-all .cat-tile-icon { background: var(--blue-50); color: var(--blue-900); }
 @media (min-width: 760px) {
   .category-tiles { flex-wrap: wrap; overflow: visible; }
@@ -531,6 +541,16 @@ a { color: var(--blue-800); }
 .cat-chip.cat-services { background: #e0f7fa; color: #006064; }
 .cat-chip.cat-emplois { background: #ede7f6; color: #4527a0; }
 .cat-chip.cat-animaux { background: #f1f8e9; color: #558b2f; }
+.cat-chip.cat-restaurant { background: #ffe9e0; color: #d84315; }
+.cat-chip.cat-bar { background: #e1bee7; color: #6a1b9a; }
+.cat-chip.cat-patisserie { background: #fff0f6; color: #d6336c; }
+.cat-chip.cat-hotel { background: #e3f2fd; color: #0277bd; }
+.cat-chip.cat-pharmacie { background: #e6f4ea; color: #137333; }
+.cat-chip.cat-salon-beaute { background: #f8e1f4; color: #9c27b0; }
+.cat-chip.cat-coiffure-hommes { background: #eceff1; color: #37474f; }
+.cat-chip.cat-magasin { background: #e8f6f3; color: #117a65; }
+.cat-chip.cat-alimentation { background: #f9fbe7; color: #9e9d24; }
+.cat-chip.cat-supermarche { background: #e0f2f1; color: #00695c; }
 .city-chip { background: var(--blue-50); color: var(--blue-900); }
 .detail-card h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
 .detail-price-row {

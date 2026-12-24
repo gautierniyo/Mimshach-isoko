@@ -7,7 +7,8 @@
 
 /* ---------- Constantes ---------- */
 
-// Les 16 catégories de la marketplace (approuvées par Gautier le 2026-12-24).
+// Les 26 catégories de la marketplace (16 approuvées par Gautier le
+// 2026-12-24, + 10 ajoutées à sa demande le 2026-12-25).
 const CATEGORIES = [
   'Location de maisons',
   'Maisons à vendre',
@@ -24,7 +25,17 @@ const CATEGORIES = [
   'Boutiques',
   'Services',
   'Emplois',
-  'Animaux et agriculture'
+  'Animaux et agriculture',
+  'Restaurant',
+  'Bar',
+  'Pâtisserie',
+  'Hôtel',
+  'Pharmacie',
+  'Salon de beauté pour femmes',
+  'Salon de coiffure pour hommes',
+  'Magasin',
+  'Alimentation',
+  'Supermarché'
 ];
 
 // Icônes SVG fines (style Lucide), dessinées en ligne : aucun emoji dans l'interface.
@@ -56,7 +67,16 @@ const ICON_PATHS = {
   shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
-  send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>'
+  send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  glass: '<path d="M5 3h14l-7 8z"/><path d="M12 11v8"/><path d="M8 21h8"/>',
+  cake: '<path d="M4 21h16"/><path d="M5 21v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6"/><path d="M5 17c1.5 1.2 3 1.2 4.5 0s3-1.2 4.5 0 3 1.2 5 0"/><path d="M12 9V6"/><circle cx="12" cy="4" r="1.2"/>',
+  building: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 21v-4h6v4"/><path d="M9 7h.01M15 7h.01M9 11h.01M15 11h.01M12 7h.01M12 11h.01"/>',
+  cross: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  lipstick: '<path d="M10 3c1-1 3-1 4 0v7h-4z"/><rect x="8" y="10" width="8" height="4"/><path d="M9 14v7h6v-7"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="M8.12 8.12 12 12"/>',
+  shopfront: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16"/><path d="M9 21v-6h6v6"/><path d="M8 6h.01M12 6h.01M16 6h.01"/>',
+  basket: '<path d="m5 11 4-7"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="M3.5 11l1.6 9.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.6-9.4"/><path d="M9 15v4M15 15v4M12 15v4"/>'
 };
 function icon(name) {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
@@ -82,7 +102,17 @@ const CATEGORY_META = {
   'Boutiques': { icon: 'store', cls: 'cat-boutiques' },
   'Services': { icon: 'wrench', cls: 'cat-services' },
   'Emplois': { icon: 'briefcase', cls: 'cat-emplois' },
-  'Animaux et agriculture': { icon: 'sprout', cls: 'cat-animaux' }
+  'Animaux et agriculture': { icon: 'sprout', cls: 'cat-animaux' },
+  'Restaurant': { icon: 'utensils', cls: 'cat-restaurant' },
+  'Bar': { icon: 'glass', cls: 'cat-bar' },
+  'Pâtisserie': { icon: 'cake', cls: 'cat-patisserie' },
+  'Hôtel': { icon: 'building', cls: 'cat-hotel' },
+  'Pharmacie': { icon: 'cross', cls: 'cat-pharmacie' },
+  'Salon de beauté pour femmes': { icon: 'lipstick', cls: 'cat-salon-beaute' },
+  'Salon de coiffure pour hommes': { icon: 'scissors', cls: 'cat-coiffure-hommes' },
+  'Magasin': { icon: 'shopfront', cls: 'cat-magasin' },
+  'Alimentation': { icon: 'basket', cls: 'cat-alimentation' },
+  'Supermarché': { icon: 'cart', cls: 'cat-supermarche' }
 };
 
 function categoryMeta(cat) {
@@ -371,7 +401,7 @@ CATEGORIES.forEach(function (cat) {
   filterCategory.appendChild(opt);
 });
 
-// Tuiles de catégories défilantes : « Tout voir » + les 16 catégories.
+// Tuiles de catégories défilantes : « Tout voir » + les 26 catégories.
 // Elles pilotent le même filtre que la liste déroulante (gardée cachée).
 const categoryChips = document.getElementById('category-chips');
 function buildCategoryChips() {
@@ -428,8 +458,8 @@ if (listingsResetBtn) {
 
 /* ---------- Vitrine d'accueil (carrousel) ---------- */
 
-// Vitrine : 10 photos par défaut avec des visages, une par grande
-// catégorie (choix de Gautier, 2026-12-24). Pas de photos d'annonces
+// Vitrine : 20 photos par défaut avec des visages, une par grande
+// catégorie (choix de Gautier, 2026-12-24 ; + 10 le 2026-12-25). Pas de photos d'annonces
 // dans le carrousel : les annonces vivent dans la grille en dessous.
 // Un appui sur une photo filtre l'accueil sur cette catégorie.
 const SHOWCASE_DEFAULTS = [
@@ -472,7 +502,47 @@ const SHOWCASE_DEFAULTS = [
   { photo: 'showcase-animaux.jpg', badge: 'Animaux et agriculture',
     title: 'Chèvres, vaches, poulets et semences',
     alt: 'Un agriculteur souriant avec ses chèvres dans les collines',
-    category: 'Animaux et agriculture' }
+    category: 'Animaux et agriculture' },
+  { photo: 'showcase-restaurant.jpg', badge: 'Restaurant',
+    title: 'Plats délicieux, en contact direct',
+    alt: 'Une serveuse souriante sert un plat dans un restaurant',
+    category: 'Restaurant' },
+  { photo: 'showcase-bar.jpg', badge: 'Bar',
+    title: 'Boissons fraîches et bonne ambiance',
+    alt: 'Un barman souriant sert des boissons fraîches à des clients',
+    category: 'Bar' },
+  { photo: 'showcase-patisserie.jpg', badge: 'Pâtisserie',
+    title: 'Gâteaux et douceurs pour vos fêtes',
+    alt: 'Une pâtissière souriante avec ses gâteaux',
+    category: 'Pâtisserie' },
+  { photo: 'showcase-hotel.jpg', badge: 'Hôtel',
+    title: 'Chambres confortables partout au Burundi',
+    alt: 'Une réceptionniste souriante accueille un client à l’hôtel',
+    category: 'Hôtel' },
+  { photo: 'showcase-pharmacie.jpg', badge: 'Pharmacie',
+    title: 'Médicaments et conseils de santé',
+    alt: 'Une pharmacienne souriante dans sa pharmacie',
+    category: 'Pharmacie' },
+  { photo: 'showcase-salon-beaute.jpg', badge: 'Salon de beauté pour femmes',
+    title: 'Coiffure, ongles et beauté',
+    alt: 'Une femme souriante se fait coiffer dans un salon de beauté',
+    category: 'Salon de beauté pour femmes' },
+  { photo: 'showcase-coiffure-hommes.jpg', badge: 'Salon de coiffure pour hommes',
+    title: 'Coupe nette, style garanti',
+    alt: 'Un coiffeur souriant coupe les cheveux d’un client',
+    category: 'Salon de coiffure pour hommes' },
+  { photo: 'showcase-magasin.jpg', badge: 'Magasin',
+    title: 'Tout pour la maison au meilleur prix',
+    alt: 'Un commerçant souriant dans son magasin bien rempli',
+    category: 'Magasin' },
+  { photo: 'showcase-alimentation.jpg', badge: 'Alimentation',
+    title: 'Produits frais du marché chaque jour',
+    alt: 'Une vendeuse souriante avec des légumes et fruits frais',
+    category: 'Alimentation' },
+  { photo: 'showcase-supermarche.jpg', badge: 'Supermarché',
+    title: 'Courses complètes pour la famille',
+    alt: 'Une famille souriante fait ses courses au supermarché',
+    category: 'Supermarché' }
 ];
 
 const showcaseEl = document.getElementById('showcase');
@@ -521,7 +591,7 @@ function showcaseSyncDots() {
   }
 }
 
-// Construit la vitrine : les 10 photos par défaut des catégories,
+// Construit la vitrine : les 20 photos par défaut des catégories,
 // dès l'ouverture, sans dépendre des annonces publiées.
 function buildShowcase() {
   if (!showcaseTrack) return;
@@ -585,7 +655,7 @@ if (showcaseEl) {
     }
     showcasePaused = false; showcaseRestartTimer();
   }, { passive: true });
-  // Les 10 photos des catégories dès l'ouverture.
+  // Les 20 photos des catégories dès l'ouverture.
   buildShowcase();
 }
 
