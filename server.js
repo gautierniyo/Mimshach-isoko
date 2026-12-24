@@ -134,14 +134,28 @@ if (pool) {
 // ---------------------------------------------------------------------------
 // Constantes métier
 // ---------------------------------------------------------------------------
+// Les 16 catégories actuelles, plus les anciennes valeurs acceptées en
+// lecture/filtre pour ne rien casser (les nouvelles annonces utilisent les 16,
+// imposées par le formulaire ; la base des anciennes annonces n'est pas touchée).
 const CATEGORIES = [
   'Location de maisons',
   'Maisons à vendre',
   'Parcelles à vendre',
+  'Voitures et motos à vendre',
+  'Location de voitures',
+  'Téléphones et ordinateurs',
   'Électroménager',
-  'Habits',
-  'Autres',
+  'Meubles',
+  'Habits et chaussures',
+  'Location d\'habits',
+  'Bijoux',
+  'Matériaux de construction',
+  'Boutiques',
+  'Services',
+  'Emplois',
+  'Animaux et agriculture',
 ];
+const LEGACY_CATEGORIES = ['Habits', 'Autres'];
 const LISTING_STATUSES = ['pending_payment', 'payment_declared', 'published'];
 const MAX_PHOTOS = 20;
 const MAX_ITEMS = 20;
@@ -752,7 +766,7 @@ app.get('/api/listings', requireDb, async (req, res, next) => {
       params.push(String(city).trim());
       conditions.push(`city = $${params.length}`);
     }
-    if (category && CATEGORIES.includes(String(category))) {
+    if (category && (CATEGORIES.includes(String(category)) || LEGACY_CATEGORIES.includes(String(category)))) {
       params.push(String(category));
       conditions.push(`category = $${params.length}`);
     }
