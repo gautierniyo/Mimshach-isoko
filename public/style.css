@@ -292,7 +292,7 @@ a { color: var(--blue-800); }
 }
 .category-tiles::-webkit-scrollbar { display: none; }
 .cat-tile {
-  flex: 0 0 auto; width: 96px; min-height: 104px;
+  flex: 0 0 auto; width: 104px; max-width: 104px; min-width: 0; overflow-wrap: anywhere; min-height: 104px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-2);
   background: var(--surface); border: 1.5px solid var(--line);
@@ -318,6 +318,17 @@ a { color: var(--blue-800); }
 .cat-electro .cat-tile-icon { background: #e0f2f1; color: #00796b; }
 .cat-habits .cat-tile-icon { background: #fce4ec; color: #c2185b; }
 .cat-autres .cat-tile-icon { background: var(--orange-50); color: var(--orange-600); }
+.cat-voitures .cat-tile-icon { background: #e8eaf6; color: #283593; }
+.cat-location-voitures .cat-tile-icon { background: #fff3e0; color: #e65100; }
+.cat-telephones .cat-tile-icon { background: #e3f2fd; color: #0d47a1; }
+.cat-meubles .cat-tile-icon { background: #efebe9; color: #5d4037; }
+.cat-location-habits .cat-tile-icon { background: #f3e5f5; color: #7b1fa2; }
+.cat-bijoux .cat-tile-icon { background: #fff8e1; color: #b8860b; }
+.cat-materiaux .cat-tile-icon { background: #fbe9e7; color: #bf360c; }
+.cat-boutiques .cat-tile-icon { background: #e8f5e9; color: #2e7d32; }
+.cat-services .cat-tile-icon { background: #e0f7fa; color: #006064; }
+.cat-emplois .cat-tile-icon { background: #ede7f6; color: #4527a0; }
+.cat-animaux .cat-tile-icon { background: #f1f8e9; color: #558b2f; }
 .cat-all .cat-tile-icon { background: var(--blue-50); color: var(--blue-900); }
 @media (min-width: 760px) {
   .category-tiles { flex-wrap: wrap; overflow: visible; }
@@ -511,6 +522,17 @@ a { color: var(--blue-800); }
 .cat-chip.cat-electro { background: #e0f2f1; color: #00796b; }
 .cat-chip.cat-habits { background: #fce4ec; color: #c2185b; }
 .cat-chip.cat-autres { background: var(--orange-50); color: var(--orange-600); }
+.cat-chip.cat-voitures { background: #e8eaf6; color: #283593; }
+.cat-chip.cat-location-voitures { background: #fff3e0; color: #e65100; }
+.cat-chip.cat-telephones { background: #e3f2fd; color: #0d47a1; }
+.cat-chip.cat-meubles { background: #efebe9; color: #5d4037; }
+.cat-chip.cat-location-habits { background: #f3e5f5; color: #7b1fa2; }
+.cat-chip.cat-bijoux { background: #fff8e1; color: #b8860b; }
+.cat-chip.cat-materiaux { background: #fbe9e7; color: #bf360c; }
+.cat-chip.cat-boutiques { background: #e8f5e9; color: #2e7d32; }
+.cat-chip.cat-services { background: #e0f7fa; color: #006064; }
+.cat-chip.cat-emplois { background: #ede7f6; color: #4527a0; }
+.cat-chip.cat-animaux { background: #f1f8e9; color: #558b2f; }
 .city-chip { background: var(--blue-50); color: var(--blue-900); }
 .detail-card h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
 .detail-price-row {

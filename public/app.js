@@ -7,14 +7,24 @@
 
 /* ---------- Constantes ---------- */
 
-// Les 6 catégories de la marketplace.
+// Les 16 catégories de la marketplace (approuvées par Gautier le 2026-12-24).
 const CATEGORIES = [
   'Location de maisons',
   'Maisons à vendre',
   'Parcelles à vendre',
+  'Voitures et motos à vendre',
+  'Location de voitures',
+  'Téléphones et ordinateurs',
   'Électroménager',
-  'Habits',
-  'Autres'
+  'Meubles',
+  'Habits et chaussures',
+  'Location d\'habits',
+  'Bijoux',
+  'Matériaux de construction',
+  'Boutiques',
+  'Services',
+  'Emplois',
+  'Animaux et agriculture'
 ];
 
 // Icônes SVG fines (style Lucide), dessinées en ligne : aucun emoji dans l'interface.
@@ -26,6 +36,18 @@ const ICON_PATHS = {
   tv: '<rect x="2" y="7" width="20" height="13" rx="2.5"/><path d="m17 2-5 5-5-5"/>',
   shirt: '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
   bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  calendarCar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/><path d="m7.5 17.5 1-2.5h7l1 2.5"/><circle cx="8.5" cy="18.5" r=".6"/><circle cx="15.5" cy="18.5" r=".6"/><path d="M9.1 18.5h5.8"/>',
+  smartphone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
+  fridge: '<path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M3 10h18"/><path d="M7 6v2"/><path d="M7 13v3"/>',
+  sofa: '<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0Z"/><path d="M4 18v2"/><path d="M20 18v2"/>',
+  hanger: '<path d="M12 7a2 2 0 1 0-2-2"/><path d="M12 7v2"/><path d="M12 9 3.6 15.2A1.5 1.5 0 0 0 4.5 18h15a1.5 1.5 0 0 0 .9-2.8Z"/>',
+  gem: '<path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20"/><path d="m12 21-4-12 2.5-6"/><path d="m12 21 4-12L13.5 3"/>',
+  brick: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9.3h18"/><path d="M3 14.7h18"/><path d="M9 4v5.3"/><path d="M15 9.3v5.4"/><path d="M9 14.7V20"/>',
+  store: '<path d="m2 7 4.4-4h11.2L22 7"/><path d="M2 7h20v2.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0 1.5 1.5 0 0 1-2-1.4Z"/><path d="M4 12v9h16v-9"/><path d="M9.5 21v-6h5v6"/>',
+  wrench: '<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3Z"/>',
+  briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M2 13h20"/>',
+  sprout: '<path d="M7 20h10"/><path d="M12 20v-9"/><path d="M12 11a5 5 0 0 0-5-5H3v1a5 5 0 0 0 5 5h4Z"/><path d="M12 8a5 5 0 0 1 5-5h4v1a5 5 0 0 1-5 5h-4Z"/>',
   pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/>',
@@ -48,13 +70,52 @@ const CATEGORY_META = {
   'Location de maisons': { icon: 'key', cls: 'cat-location' },
   'Maisons à vendre': { icon: 'home', cls: 'cat-maisons' },
   'Parcelles à vendre': { icon: 'land', cls: 'cat-parcelles' },
-  'Électroménager': { icon: 'tv', cls: 'cat-electro' },
-  'Habits': { icon: 'shirt', cls: 'cat-habits' },
-  'Autres': { icon: 'bag', cls: 'cat-autres' }
+  'Voitures et motos à vendre': { icon: 'car', cls: 'cat-voitures' },
+  'Location de voitures': { icon: 'calendarCar', cls: 'cat-location-voitures' },
+  'Téléphones et ordinateurs': { icon: 'smartphone', cls: 'cat-telephones' },
+  'Électroménager': { icon: 'fridge', cls: 'cat-electro' },
+  'Meubles': { icon: 'sofa', cls: 'cat-meubles' },
+  'Habits et chaussures': { icon: 'shirt', cls: 'cat-habits' },
+  'Location d\'habits': { icon: 'hanger', cls: 'cat-location-habits' },
+  'Bijoux': { icon: 'gem', cls: 'cat-bijoux' },
+  'Matériaux de construction': { icon: 'brick', cls: 'cat-materiaux' },
+  'Boutiques': { icon: 'store', cls: 'cat-boutiques' },
+  'Services': { icon: 'wrench', cls: 'cat-services' },
+  'Emplois': { icon: 'briefcase', cls: 'cat-emplois' },
+  'Animaux et agriculture': { icon: 'sprout', cls: 'cat-animaux' }
 };
 
 function categoryMeta(cat) {
   return CATEGORY_META[cat] || { icon: 'bag', cls: 'cat-autres' };
+}
+
+// Anciennes annonces : leur catégorie en base n'est pas touchée, mais
+// l'affichage et le filtre utilisent la nouvelle catégorie correspondante.
+// « Habits » devient « Habits et chaussures » ; pour « Autres » (ou une
+// valeur inconnue), on devine depuis le titre. Sans indice clair, on garde
+// « Autres » en affichage seulement — jamais proposé dans les listes.
+function normalizeCategory(listing) {
+  const cat = listing && listing.category ? String(listing.category).trim() : '';
+  if (CATEGORIES.indexOf(cat) !== -1) return cat;
+  if (cat === 'Habits') return 'Habits et chaussures';
+  const title = String((listing && listing.title) || '')
+    .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const has = function (words) {
+    return words.some(function (w) { return title.indexOf(w) !== -1; });
+  };
+  if (has(['boucle', 'bijou', 'bracelet', 'chainette', 'bague', 'collier', 'perle', 'oreille'])) return 'Bijoux';
+  if (has(['nissan', 'corolla', 'toyota', 'toyata', 'voiture', 'moto', 'vehicule'])) return 'Voitures et motos à vendre';
+  if (has(['chaussure', 'tissu', 'costume', 'robe', 'habit', 'vetement', 'pantalon', 'chemise'])) return 'Habits et chaussures';
+  if (has(['appartement', 'immeuble', 'maison', 'chambre']) &&
+      has(['louer', 'location', 'loyer'])) return 'Location de maisons';
+  if (has(['parcelle', 'terrain'])) return 'Parcelles à vendre';
+  if (has(['frigo', 'television', 'cuisiniere', 'congelateur'])) return 'Électroménager';
+  if (has(['telephone', 'ordinateur', 'iphone', 'samsung'])) return 'Téléphones et ordinateurs';
+  // Mot entier pour « meuble »/« table » : « immeuble » ne doit pas matcher.
+  if (/(^|[^a-z])(canape|meubles?|armoire|table|chaise|lit)([^a-z]|$)/.test(title)) return 'Meubles';
+  if (has(['ciment', 'tole', 'brique', 'sable', 'bois de construction'])) return 'Matériaux de construction';
+  if (has(['chevre', 'vache', 'poulet', 'semence', 'animal'])) return 'Animaux et agriculture';
+  return cat || 'Autres';
 }
 
 // « Publié il y a X » en français simple, à partir d'une date ISO.
@@ -310,7 +371,7 @@ CATEGORIES.forEach(function (cat) {
   filterCategory.appendChild(opt);
 });
 
-// Pastilles de catégories défilantes : « Tout voir » + les 6 catégories.
+// Tuiles de catégories défilantes : « Tout voir » + les 16 catégories.
 // Elles pilotent le même filtre que la liste déroulante (gardée cachée).
 const categoryChips = document.getElementById('category-chips');
 function buildCategoryChips() {
@@ -542,15 +603,20 @@ async function loadListings() {
   const params = new URLSearchParams();
   const q = document.getElementById('search-q').value.trim();
   if (q) params.set('q', q);
-  if (filterCategory.value) params.set('category', filterCategory.value);
+  // Le filtre catégorie se fait ici, sur la catégorie normalisée : ainsi les
+  // anciennes annonces (« Habits », « Autres » devinée depuis le titre)
+  // apparaissent dans leur nouvelle catégorie, sans toucher la base.
   try {
     const data = await api('/api/listings?' + params.toString());
     listingsLoading.classList.add('hidden');
     lastListings = data.listings || [];
     // La vitrine montre les annonces publiées : on la reconstruit sur le
-    // chargement complet (sans recherche ni catégorie), pas sur un filtre.
-    if (!q && !filterCategory.value) buildShowcase(lastListings);
-    renderListings(lastListings);
+    // chargement complet (sans recherche), pas sur une recherche filtrée.
+    if (!q) buildShowcase(lastListings);
+    const shown = filterCategory.value
+      ? lastListings.filter(function (l) { return normalizeCategory(l) === filterCategory.value; })
+      : lastListings;
+    renderListings(shown);
   } catch (err) {
     listingsLoading.classList.add('hidden');
     listingsGrid.innerHTML = '';
@@ -575,7 +641,7 @@ function renderListings(listings) {
   listings.forEach(function (l) {
     const card = document.createElement('article');
     card.className = 'card';
-    const meta = categoryMeta(l.category);
+    const displayCat = normalizeCategory(l);
     let mediaHtml;
     if (l.photos && l.photos.length) {
       mediaHtml = '<img class="card-photo" src="' + photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '" loading="lazy">';
@@ -584,7 +650,7 @@ function renderListings(listings) {
     }
     card.innerHTML =
       '<div class="card-media">' + mediaHtml +
-        '<span class="card-cat-chip">' + esc(l.category || '') + '</span>' +
+        '<span class="card-cat-chip">' + esc(displayCat) + '</span>' +
       '</div>' +
       '<div class="card-body">' +
         '<p class="card-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
@@ -731,13 +797,14 @@ function renderDetail(l) {
       }).join('') +
       '</div></div>';
   }
-  const meta = categoryMeta(l.category);
+  const displayCat = normalizeCategory(l);
+  const meta = categoryMeta(displayCat);
   const published = timeAgoFr(l.published_at);
   content.innerHTML =
     photosHtml +
     '<div class="detail-card">' +
       '<div class="detail-chips">' +
-        '<span class="cat-chip ' + meta.cls + '">' + icon(meta.icon) + esc(l.category || '') + '</span>' +
+        '<span class="cat-chip ' + meta.cls + '">' + icon(meta.icon) + esc(displayCat) + '</span>' +
         '<span class="cat-chip city-chip">' + icon('pin') + esc(l.city || '') + '</span>' +
       '</div>' +
       '<h1>' + esc(l.title) + '</h1>' +
@@ -1149,7 +1216,7 @@ function buildMyListingItem(l, settings) {
       '<div class="my-item-title-row"><h3>' + esc(l.title) + '</h3>' +
       '<span class="badge ' + STATUS_BADGES[status] + '">' + esc(STATUS_LABELS[status]) + '</span></div>' +
       '<p class="my-item-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
-      '<p class="my-item-meta">' + esc(daysText) + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
+      '<p class="my-item-meta">' + esc(daysText) + esc(l.city || '') + ' • ' + esc(normalizeCategory(l)) + '</p>' +
       '<p class="my-item-meta">Code de l\u2019annonce : <span class="code">' + esc(l.code || '') + '</span></p>' +
       (l.expires_at && status !== 'live'
         ? '<p class="my-item-meta">Expire le ' + esc(new Date(l.expires_at).toLocaleDateString('fr-FR')) + '</p>'
@@ -1721,7 +1788,7 @@ async function loadAdminPayments() {
       const sellerPhone = l.seller_phone || (l.seller && l.seller.phone) || l.phone || '';
       let html = '<h3>' + esc(l.title) + '</h3>' +
         '<p class="my-item-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
-        '<p class="my-item-meta">' + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
+        '<p class="my-item-meta">' + esc(l.city || '') + ' • ' + esc(normalizeCategory(l)) + '</p>' +
         '<p>Vendeur : ' + esc(sellerName) + ' — ' + esc(formatPhoneDisplay(sellerPhone)) + '</p>' +
         '<p>Référence déclarée : <strong>' + esc(l.transaction_ref || '') + '</strong></p>';
       const shot = l.screenshot || (l.payment_screenshot) || null;
@@ -1837,7 +1904,7 @@ async function loadAdminListings() {
       item.innerHTML = '<h3>' + esc(l.title) + '</h3>' +
         '<p><span class="badge ' + STATUS_BADGES[status] + '">' + esc(STATUS_LABELS[status]) + '</span></p>' +
         '<p class="my-item-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
-        '<p class="my-item-meta">' + esc(l.city || '') + ' • ' + esc(l.category || '') + '</p>' +
+        '<p class="my-item-meta">' + esc(l.city || '') + ' • ' + esc(normalizeCategory(l)) + '</p>' +
         (sellerName ? '<p>Vendeur : ' + esc(sellerName) + '</p>' : '') +
         '<p>Code : <span class="code">' + esc(l.code || '') + '</span></p>' +
         '<div class="item-actions">' +
