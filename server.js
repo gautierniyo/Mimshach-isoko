@@ -134,8 +134,8 @@ if (pool) {
 // ---------------------------------------------------------------------------
 // Constantes métier
 // ---------------------------------------------------------------------------
-// Les 16 catégories actuelles, plus les anciennes valeurs acceptées en
-// lecture/filtre pour ne rien casser (les nouvelles annonces utilisent les 16,
+// Les 26 catégories actuelles, plus les anciennes valeurs acceptées en
+// lecture/filtre pour ne rien casser (les nouvelles annonces utilisent les 26,
 // imposées par le formulaire ; la base des anciennes annonces n'est pas touchée).
 const CATEGORIES = [
   'Location de maisons',
@@ -154,6 +154,16 @@ const CATEGORIES = [
   'Services',
   'Emplois',
   'Animaux et agriculture',
+  'Restaurant',
+  'Bar',
+  'Pâtisserie',
+  'Hôtel',
+  'Pharmacie',
+  'Salon de beauté pour femmes',
+  'Salon de coiffure pour hommes',
+  'Magasin',
+  'Alimentation',
+  'Supermarché',
 ];
 const LEGACY_CATEGORIES = ['Habits', 'Autres'];
 const LISTING_STATUSES = ['pending_payment', 'payment_declared', 'published'];
