@@ -428,30 +428,51 @@ if (listingsResetBtn) {
 
 /* ---------- Vitrine d'accueil (carrousel) ---------- */
 
-// Visuels par défaut : ils expliquent ce que fait la marketplace, même
-// quand il n'y a pas encore d'annonce avec photo à montrer.
+// Vitrine : 10 photos par défaut avec des visages, une par grande
+// catégorie (choix de Gautier, 2026-12-24). Pas de photos d'annonces
+// dans le carrousel : les annonces vivent dans la grille en dessous.
+// Un appui sur une photo filtre l'accueil sur cette catégorie.
 const SHOWCASE_DEFAULTS = [
-  {
-    photo: 'showcase-vendre.jpg',
-    badge: 'Vendre',
-    title: 'Vendez sur Mimshach Isoko — 10 000 FBu / 30 jours',
+  { photo: 'showcase-vendre.jpg', badge: 'Boutiques',
+    title: 'Ta boutique entière pour 10 000 FBu / 30 jours',
     alt: 'Une vendeuse souriante dans sa boutique, téléphone à la main',
-    goto: 'sell'
-  },
-  {
-    photo: 'showcase-acheter.jpg',
-    badge: 'Acheter',
-    title: 'Achetez en contact direct avec le vendeur',
-    alt: 'Un acheteur et une vendeuse se serrent la main devant une maison et une voiture',
-    goto: null
-  },
-  {
-    photo: 'showcase-burundi.jpg',
-    badge: 'Partout au Burundi',
-    title: 'Maisons, voitures, habits, boutiques…',
-    alt: 'Un marché vivant au Burundi, vendeurs et clients souriants',
-    goto: null
-  }
+    category: 'Boutiques' },
+  { photo: 'showcase-location-maisons.jpg', badge: 'Location de maisons',
+    title: 'Trouve ta maison à louer, en contact direct',
+    alt: 'Une famille souriante reçoit les clés de sa maison',
+    category: 'Location de maisons' },
+  { photo: 'showcase-voitures.jpg', badge: 'Voitures et motos à vendre',
+    title: 'Voitures et motos, prix affichés',
+    alt: 'Un homme souriant, fier à côté de sa voiture',
+    category: 'Voitures et motos à vendre' },
+  { photo: 'showcase-habits.jpg', badge: 'Habits et chaussures',
+    title: 'Habits et chaussures pour toute la famille',
+    alt: 'Une femme souriante essaie des habits colorés dans une boutique',
+    category: 'Habits et chaussures' },
+  { photo: 'showcase-bijoux.jpg', badge: 'Bijoux',
+    title: 'Bracelets, chaînettes, bagues, boucles d’oreilles',
+    alt: 'Une femme souriante portant des bijoux dorés',
+    category: 'Bijoux' },
+  { photo: 'showcase-electromenager.jpg', badge: 'Électroménager',
+    title: 'Frigos, télévisions et plus pour la maison',
+    alt: 'Un vendeur souriant à côté de frigos et de télévisions',
+    category: 'Électroménager' },
+  { photo: 'showcase-telephones.jpg', badge: 'Téléphones et ordinateurs',
+    title: 'Téléphones et ordinateurs au meilleur prix',
+    alt: 'Un jeune homme souriant tient un smartphone dans une boutique',
+    category: 'Téléphones et ordinateurs' },
+  { photo: 'showcase-materiaux.jpg', badge: 'Matériaux de construction',
+    title: 'Ciment, tôles et briques pour construire',
+    alt: 'Un ouvrier souriant avec des sacs de ciment et des briques',
+    category: 'Matériaux de construction' },
+  { photo: 'showcase-location-habits.jpg', badge: 'Location d’habits',
+    title: 'Robes et costumes de cérémonie à louer',
+    alt: 'Un couple souriant en habits élégants de cérémonie',
+    category: 'Location d\'habits' },
+  { photo: 'showcase-animaux.jpg', badge: 'Animaux et agriculture',
+    title: 'Chèvres, vaches, poulets et semences',
+    alt: 'Un agriculteur souriant avec ses chèvres dans les collines',
+    category: 'Animaux et agriculture' }
 ];
 
 const showcaseEl = document.getElementById('showcase');
@@ -500,50 +521,17 @@ function showcaseSyncDots() {
   }
 }
 
-// Reconstruit la vitrine : d'abord les photos des annonces publiées
-// (5 au maximum), puis les 3 visuels explicatifs par défaut.
-function buildShowcase(listings) {
+// Construit la vitrine : les 10 photos par défaut des catégories,
+// dès l'ouverture, sans dépendre des annonces publiées.
+function buildShowcase() {
   if (!showcaseTrack) return;
-  const withPhotos = (listings || []).filter(function (l) {
-    return l.photos && l.photos.length;
-  }).slice(0, 5);
   showcaseTrack.innerHTML = '';
-
-  withPhotos.forEach(function (l) {
-    const slide = document.createElement('button');
-    slide.type = 'button';
-    slide.className = 'showcase-slide';
-    slide.setAttribute('aria-label', 'Voir l\u2019annonce : ' + (l.title || ''));
-    const subParts = [];
-    if (l.city) subParts.push(esc(l.city));
-    slide.innerHTML =
-      '<img class="showcase-photo" src="' + photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '">' +
-      '<span class="showcase-caption">' +
-        '<span class="showcase-badge">À la une</span>' +
-        '<span class="showcase-title">' + esc(l.title) + '</span>' +
-        '<span class="showcase-sub"><span class="showcase-price">' + esc(formatPrice(l.price_fbu)) + '</span>' +
-          (subParts.length ? ' • ' + subParts.join(' • ') : '') + '</span>' +
-      '</span>';
-    const img = slide.querySelector('img.showcase-photo');
-    img.addEventListener('error', function () {
-      // Photo illisible : on retire cette diapositive de la vitrine.
-      const wasActive = slide.classList.contains('active');
-      slide.remove();
-      if (showcaseIndex >= showcaseSlides().length) showcaseIndex = 0;
-      showcaseSyncDots();
-      showcaseGoTo(wasActive ? showcaseIndex : showcaseIndex);
-      showcaseRestartTimer();
-    });
-    slide.addEventListener('click', function () { showDetail(l.id); });
-    showcaseTrack.appendChild(slide);
-  });
 
   SHOWCASE_DEFAULTS.forEach(function (d) {
     const slide = document.createElement('button');
     slide.type = 'button';
-    slide.className = 'showcase-slide';
-    slide.setAttribute('aria-label', d.title);
-    slide.classList.add('showcase-slide-default');
+    slide.className = 'showcase-slide showcase-slide-default';
+    slide.setAttribute('aria-label', 'Voir la catégorie : ' + d.badge);
     slide.innerHTML =
       '<img class="showcase-photo" src="' + d.photo + '" alt="' + esc(d.alt) + '">' +
       '<span class="showcase-caption">' +
@@ -556,9 +544,17 @@ function buildShowcase(listings) {
       dimg.remove();
       slide.classList.add('showcase-fallback');
     });
-    if (d.goto) {
-      slide.addEventListener('click', function () { showView(d.goto); });
-    }
+    slide.addEventListener('click', function () {
+      // Même filtre que les tuiles de catégories.
+      filterCategory.value = d.category;
+      syncCategoryChips();
+      if (state.currentView !== 'home') showView('home');
+      loadListings();
+      const grid = document.getElementById('listings-grid');
+      if (grid && grid.scrollIntoView) {
+        grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
     showcaseTrack.appendChild(slide);
   });
 
@@ -589,8 +585,8 @@ if (showcaseEl) {
     }
     showcasePaused = false; showcaseRestartTimer();
   }, { passive: true });
-  // Visuels par défaut dès l'ouverture, remplacés/complétés au chargement.
-  buildShowcase([]);
+  // Les 10 photos des catégories dès l'ouverture.
+  buildShowcase();
 }
 
 function skeletonCards() {
@@ -616,9 +612,6 @@ async function loadListings() {
     const data = await api('/api/listings?' + params.toString());
     listingsLoading.classList.add('hidden');
     lastListings = data.listings || [];
-    // La vitrine montre les annonces publiées : on la reconstruit sur le
-    // chargement complet (sans recherche), pas sur une recherche filtrée.
-    if (!q) buildShowcase(lastListings);
     const shown = filterCategory.value
       ? lastListings.filter(function (l) { return normalizeCategory(l) === filterCategory.value; })
       : lastListings;
