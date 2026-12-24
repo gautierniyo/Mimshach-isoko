@@ -5,6 +5,474 @@
 
 'use strict';
 
+/* ---------- Langues : Français / Kirundi / English ---------- */
+// Le français reste la langue canonique des données (catégories stockées,
+// annonces des vendeurs, textes légaux). Seule l'interface est traduite :
+// chaque phrase française de l'UI a son équivalent kirundi et anglais.
+// Les valeurs des <option> catégories restent françaises, seul le texte
+// affiché change : filtre, serveur et base de données sont inchangés.
+const LANG_KEY = 'mimshach_lang';
+let currentLang = localStorage.getItem(LANG_KEY);
+if (['fr', 'rn', 'en'].indexOf(currentLang) === -1) currentLang = 'fr';
+
+// [français, kirundi, anglais] — kirundi à relire/corriger par Gautier.
+const I18N_PHRASES = [
+  // Navigation et accueil
+  ["Accueil", "Ahabanza", "Home"],
+  ["Mes annonces", "Ivyatangajwe vyanje", "My listings"],
+  ["Vendre", "Kugurisha", "Sell"],
+  ["Compte", "Konti", "Account"],
+  ["Admin", "Admin", "Admin"],
+  ["La marketplace pour tout le Burundi", "Isoko rya Burundi bwose", "The marketplace for all of Burundi"],
+  ["Achetez", "Gura", "Buy"],
+  ["Vendez", "Gurisha", "Sell"],
+  ["Évoluez", "Tera imbere", "Grow"],
+  ["Maisons, parcelles, voitures, habits et boutiques — prix affichés, contact direct avec le vendeur, sans intermédiaire.", "Amazu, ibibanza, imodoka, impuzu n'amaduka — ibiciro bigaragara, uvugana n'umugurisha ubwawe, ata wundi hagati.", "Houses, plots, cars, clothes and shops — prices shown, direct contact with the seller, no middleman."],
+  ["Que cherchez-vous ?", "Urondera iki ?", "What are you looking for?"],
+  ["Rechercher", "Rondera", "Search"],
+  ["Catégories", "Amoko", "Categories"],
+  ["Tout voir", "Vyose", "See all"],
+  ["Toutes les catégories", "Amoko yose", "All categories"],
+  ["Filtrer par catégorie", "Shungura ukurikije ubwoko", "Filter by category"],
+  ["Annonces récentes", "Ivyatangajwe bishasha", "Recent listings"],
+  ["Vendeur : 10 000 FBu / 30 jours", "Umugurisha : 10 000 FBu / iminsi 30", "Seller: 10,000 FBu / 30 days"],
+  ["Acheteur : gratuit", "Umuguzi : ubuntu", "Buyer: free"],
+  ["Aucune annonce trouvée", "Nta tangazo ribonetse", "No listing found"],
+  ["Essaie un autre mot ou une autre catégorie. De nouvelles annonces arrivent chaque jour !", "Gerageza irindi jambo canke ubundi bwoko. Ivyatangajwe bishasha biza buri musi !", "Try another word or category. New listings arrive every day!"],
+  ["Voir toutes les annonces", "Raba ivyatangajwe vyose", "See all listings"],
+  ["Chargement des annonces", "Turiko turarondera ivyatangajwe", "Loading listings"],
+  ["annonces", "ivyatangajwe", "listings"],
+  ["annonce", "itangazo", "listing"],
+  ["Acheter", "Kugura", "Buy"],
+  ["À la une sur Mimshach Isoko", "Ibiri imbere kuri Mimshach Isoko", "Featured on Mimshach Isoko"],
+  ["Voir la catégorie :", "Raba ubwoko :", "See category:"],
+  // Catégories (affichage seulement, valeur stockée inchangée)
+  ["Location de maisons", "Amazu yo gukodesha", "House rentals"],
+  ["Maisons à vendre", "Amazu agurishwa", "Houses for sale"],
+  ["Parcelles à vendre", "Ibibanza bigurishwa", "Plots for sale"],
+  ["Voitures et motos à vendre", "Imodoka n'amapikipiki bigurishwa", "Cars and motorcycles for sale"],
+  ["Location de voitures", "Imodoka zo gukodesha", "Car rentals"],
+  ["Téléphones et ordinateurs", "Terefone na mudasobwa", "Phones and computers"],
+  ["Électroménager", "Ibikoresho vy'umuyagankuba", "Home appliances"],
+  ["Meubles", "Ibikoresho vy'inzu", "Furniture"],
+  ["Habits et chaussures", "Impuzu n'ibirato", "Clothes and shoes"],
+  ["Location d'habits", "Impuzu zo gukodesha", "Clothes rental"],
+  ["Location d’habits", "Impuzu zo gukodesha", "Clothes rental"],
+  ["Bijoux", "Imitako", "Jewellery"],
+  ["Matériaux de construction", "Ibikoresho vyo kwubaka", "Construction materials"],
+  ["Boutiques", "Amaduka", "Shops"],
+  ["Services", "Serivisi", "Services"],
+  ["Emplois", "Akazi", "Jobs"],
+  ["Animaux et agriculture", "Ibitungwa n'uburimyi", "Animals and agriculture"],
+  ["Restaurant", "Resitora", "Restaurant"],
+  ["Bar", "Akabare", "Bar"],
+  ["Pâtisserie", "Amakeke n'ibisuguti", "Pastry shop"],
+  ["Hôtel", "Hoteri", "Hotel"],
+  ["Pharmacie", "Farumasi", "Pharmacy"],
+  ["Salon de beauté pour femmes", "Salon y'ubwiza bw'abakenyezi", "Women's beauty salon"],
+  ["Salon de coiffure pour hommes", "Salon yo kogosha abagabo", "Men's barber shop"],
+  ["Magasin", "Iduka", "Store"],
+  ["Alimentation", "Ibiribwa", "Food"],
+  ["Supermarché", "Supamakete", "Supermarket"],
+  ["Autres", "Ibindi", "Other"],
+  ["Habits", "Impuzu", "Clothes"],
+  // Vitrine : phrases des 20 photos
+  ["Ta boutique entière pour 10 000 FBu / 30 jours", "Iduka ryawe ryose kuri 10 000 FBu / iminsi 30", "Your whole shop for 10,000 FBu / 30 days"],
+  ["Trouve ta maison à louer, en contact direct", "Rondera inzu yo gukodesha, uvugane n'umugurisha", "Find your house to rent, direct contact"],
+  ["Voitures et motos, prix affichés", "Imodoka n'amapikipiki, ibiciro bigaragara", "Cars and motorcycles, prices shown"],
+  ["Habits et chaussures pour toute la famille", "Impuzu n'ibirato vy'umuryango wose", "Clothes and shoes for the whole family"],
+  ["Bracelets, chaînettes, bagues, boucles d’oreilles", "Imiringa, iminyororo, impeta n'imitako yo mu matwi", "Bracelets, chains, rings, earrings"],
+  ["Frigos, télévisions et plus pour la maison", "Firigo, televiziyo n'ibindi vyo mu nzu", "Fridges, televisions and more for the home"],
+  ["Téléphones et ordinateurs au meilleur prix", "Terefone na mudasobwa ku giciro ciza", "Phones and computers at the best price"],
+  ["Ciment, tôles et briques pour construire", "Sima, amabati n'amatafari yo kwubaka", "Cement, roofing sheets and bricks to build"],
+  ["Robes et costumes de cérémonie à louer", "Impuzu z'ibirori zo gukodesha", "Ceremony dresses and suits to rent"],
+  ["Chèvres, vaches, poulets et semences", "Impene, inka, inkoko n'imbuto", "Goats, cows, chickens and seeds"],
+  ["Plats délicieux, en contact direct", "Ibiribwa biryoshe, uvugane nabo ubwawe", "Delicious dishes, direct contact"],
+  ["Boissons fraîches et bonne ambiance", "Ibinyobwa bikonje n'akanyamuneza", "Cold drinks and a good atmosphere"],
+  ["Gâteaux et douceurs pour vos fêtes", "Amakeke n'ibiryoshe vy'ibirori vyanyu", "Cakes and sweets for your celebrations"],
+  ["Chambres confortables partout au Burundi", "Ivyumba vyiza hose mu Burundi", "Comfortable rooms all over Burundi"],
+  ["Médicaments et conseils de santé", "Imiti n'inama z'amagara", "Medicines and health advice"],
+  ["Coiffure, ongles et beauté", "Gusokoza, inzara n'ubwiza", "Hair, nails and beauty"],
+  ["Coupe nette, style garanti", "Kogosha neza, isura nziza", "Clean cut, style guaranteed"],
+  ["Tout pour la maison au meilleur prix", "Vyose vyo mu nzu ku giciro ciza", "Everything for the home at the best price"],
+  ["Produits frais du marché chaque jour", "Ibiribwa bishasha vyo kw'isoko buri musi", "Fresh market products every day"],
+  ["Courses complètes pour la famille", "Ibihingwa vyose vy'umuryango", "Complete shopping for the family"],
+  // Détail d'une annonce
+  ["Retour à l'accueil", "Subira ahabanza", "Back to home"],
+  ["Retour", "Subira inyuma", "Back"],
+  ["Chargement de l’annonce…", "Turiko turarondera itangazo…", "Loading the listing…"],
+  ["Annonce introuvable.", "Itangazo ntiribonetse.", "Listing not found."],
+  ["Articles de la boutique", "Ibintu vyo mw'iduka", "Shop items"],
+  ["Adresse / quartier :", "Aho biherereye :", "Address / neighbourhood:"],
+  ["Description", "Ibisobanuro", "Description"],
+  ["Vendeur", "Umugurisha", "Seller"],
+  ["Contact direct, sans intermédiaire.", "Uvugana nawe ubwawe, ata wundi hagati.", "Direct contact, no middleman."],
+  ["Partager sur WhatsApp", "Sangiza kuri WhatsApp", "Share on WhatsApp"],
+  ["Copier le lien", "Koporora umuhora", "Copy the link"],
+  ["Partager…", "Sangiza…", "Share…"],
+  ["Partager", "Gusangiza", "Share"],
+  ["Partager cette annonce", "Sangiza iri tangazo", "Share this listing"],
+  ["Partage cette annonce sur WhatsApp, Facebook ou ailleurs : la personne verra l’annonce et pourra aussi visiter toutes les autres annonces du site.", "Sangiza iri tangazo kuri WhatsApp, Facebook canke ahandi : uwo muntu azobona itangazo kandi ashobora kuraba n'ayandi matangazo yose.", "Share this listing on WhatsApp, Facebook or elsewhere: the person will see the listing and can also visit all the other listings on the site."],
+  ["Appeler", "Guhamagara", "Call"],
+  ["Publié à l’instant", "Vyatangajwe ubu nyene", "Published just now"],
+  ["Publié il y a", "Vyatangajwe hashize", "Published"],
+  ["minute", "umunota", "minute"],
+  ["minutes", "iminota", "minutes"],
+  ["heure", "isaha", "hour"],
+  ["heures", "amasaha", "hours"],
+  ["jour", "umusi", "day"],
+  ["jours", "iminsi", "days"],
+  ["mois", "ukwezi", "month"],
+  ["Lien copié ! Colle-le sur WhatsApp, Facebook ou où tu veux.", "Umuhora wakoporowe ! Uwushire kuri WhatsApp, Facebook canke aho ushaka.", "Link copied! Paste it on WhatsApp, Facebook or wherever you like."],
+  ["Copie impossible sur ce téléphone. Utilise « Partager sur WhatsApp ».", "Ntibishoboka gukoporora kuri iyi terefone. Koresha « Sangiza kuri WhatsApp ».", "Copying is not possible on this phone. Use “Share on WhatsApp”."],
+  // Vendre
+  ["Publier une annonce", "Tangaza itangazo", "Publish a listing"],
+  ["10 000 FBu pour 30 jours en ligne • Contact direct avec les acheteurs.", "10 000 FBu ku minsi 30 ku rubuga • Uvugana n'abaguzi ubwawe.", "10,000 FBu for 30 days online • Direct contact with buyers."],
+  ["Pour publier une annonce, connecte-toi ou crée un compte.", "Kugira utangaze, injira canke wugurure konti.", "To publish a listing, log in or create an account."],
+  ["Se connecter / Créer un compte", "Injira / Ugurura konti", "Log in / Create an account"],
+  ["Infos", "Amakuru", "Info"],
+  ["Photos", "Amafoto", "Photos"],
+  ["Boutique", "Iduka", "Shop"],
+  ["Paiement", "Kwishura", "Payment"],
+  ["Informations", "Amakuru", "Information"],
+  ["Décris ton article clairement : les acheteurs voient le prix, la ville et ton téléphone.", "Sobanura neza ico ugurisha : abaguzi babona igiciro, igisagara na terefone yawe.", "Describe your item clearly: buyers see the price, the city and your phone."],
+  ["Titre de l'annonce *", "Umutwe w'itangazo *", "Listing title *"],
+  ["Ex. : Chaussures en cuir neuf", "Urugero : Ibirato bishasha", "E.g.: New leather shoes"],
+  ["Catégorie *", "Ubwoko *", "Category *"],
+  ["Description *", "Ibisobanuro *", "Description *"],
+  ["Décris ton article ou ta maison : état, taille, ce qui est inclus…", "Sobanura ico ugurisha canke inzu yawe : uko bimeze, ingero, ivyo birimwo…", "Describe your item or house: condition, size, what is included…"],
+  ["Prix en FBu *", "Igiciro mu FBu *", "Price in FBu *"],
+  ["Prix en FBu", "Igiciro mu FBu", "Price in FBu"],
+  ["Ex. : 45000", "Urugero : 45000", "E.g.: 45000"],
+  ["Ville *", "Igisagara *", "City *"],
+  ["Ex. : Bujumbura", "Urugero : Bujumbura", "E.g.: Bujumbura"],
+  ["Adresse / quartier", "Aho biherereye", "Address / neighbourhood"],
+  ["Ex. : Centre ville, Galerie…", "Urugero : Hagati mu gisagara, Galerie…", "E.g.: City centre, Galerie…"],
+  ["Téléphone du vendeur *", "Terefone y'umugurisha *", "Seller phone *"],
+  ["Ex. : 67 304 753", "Urugero : 67 304 753", "E.g.: 67 304 753"],
+  ["De belles photos vendent plus vite. Jusqu'à 20 photos, moins de 5 Mo chacune — elles sont réduites automatiquement.", "Amafoto meza agurisha vuba. Amafoto agera kuri 20, atarenza 5 Mo imwe imwe — agabanuka ubwayo.", "Good photos sell faster. Up to 20 photos, under 5 MB each — they are reduced automatically."],
+  ["Ajouter des photos", "Shirako amafoto", "Add photos"],
+  ["Appuie ici pour choisir tes photos", "Kanda hano uhitemwo amafoto yawe", "Tap here to choose your photos"],
+  ["Articles de ma boutique", "Ibintu vyo mw'iduka ryanje", "My shop items"],
+  ["(facultatif)", "(si ngombwa)", "(optional)"],
+  ["facultative", "si ngombwa", "optional"],
+  ["Petit vendeur ? Ajoute tes articles un par un, avec leur prix et leur photo. Les acheteurs verront le prix de chaque article dans ton annonce. Jusqu'à 20 articles, toujours le même prix pour 30 jours.", "Uri umugurisha muto ? Shirako ibintu vyawe kimwe kimwe, n'igiciro n'ifoto yavyo. Abaguzi bazobona igiciro ca kimwe kimwe mw'itangazo ryawe. Ibintu bigera kuri 20, igiciro kimwe ku minsi 30.", "Small seller? Add your items one by one, with their price and photo. Buyers will see each item's price in your listing. Up to 20 items, always the same price for 30 days."],
+  ["＋ Ajouter un article", "＋ Shirako ikintu", "＋ Add an item"],
+  ["Article de la boutique", "Ikintu co mw'iduka", "Shop item"],
+  ["Nom de l’article", "Izina ry'ikintu", "Item name"],
+  ["Ex. : Sandales", "Urugero : Inkweto", "E.g.: Sandals"],
+  ["Ex. : 15000", "Urugero : 15000", "E.g.: 15000"],
+  ["Photo de l’article (facultative)", "Ifoto y'ikintu (si ngombwa)", "Item photo (optional)"],
+  ["Retirer cet article", "Kurako iki kintu", "Remove this item"],
+  ["Aperçu de l’article", "Ifoto y'ikintu", "Item preview"],
+  ["Aperçu", "Ifoto", "Preview"],
+  ["Après avoir créé l'annonce, tu paieras par", "Umaze gukora itangazo, uzoishura ukoresheje", "After creating the listing, you will pay by"],
+  ["au numéro de la plateforme, puis tu déclareras la", "ku nomero y'urubuga, hanyuma umenyeshe", "to the platform number, then you will declare the"],
+  ["référence de transaction reçue par SMS", "inomero y'ubwishyu wahawe muri SMS", "transaction reference received by SMS"],
+  ["Ton annonce sera publiée après vérification.", "Itangazo ryawe rizotangazwa inyuma yo kugenzurwa.", "Your listing will be published after verification."],
+  ["En publiant, vous acceptez les", "Mu gutangaza, wemeye", "By publishing, you accept the"],
+  ["Conditions d’utilisation", "Amategeko yo gukoresha", "Terms of Use"],
+  ["Créer l'annonce", "Kora itangazo", "Create the listing"],
+  ["Annonce créée ! Il reste le paiement.", "Itangazo ryakozwe ! Hasigaye kwishura.", "Listing created! Payment remains."],
+  ["Code de ton annonce", "Ikode y'itangazo ryawe", "Your listing code"],
+  ["Montant à payer", "Amafaranga yo kwishura", "Amount to pay"],
+  ["Numéro de la plateforme", "Inomero y'urubuga", "Platform number"],
+  ["Reviens ici et déclare ta", "Subira hano umenyeshe", "Come back here and declare your"],
+  ["référence de transaction", "inomero y'ubwishyu", "transaction reference"],
+  ["(le code reçu par SMS après le paiement). Attention : cette référence Lumicash n'est pas le code de ton annonce.", "(ikode wahawe muri SMS inyuma yo kwishura). Raba neza : iyo nomero ya Lumicash si ikode y'itangazo ryawe.", "(the code received by SMS after payment). Careful: this Lumicash reference is not your listing code."],
+  ["Tu as reçu un message dans l'application avec le code de ton annonce. Tu peux aussi y envoyer ta référence de transaction à l'équipe.", "Wahawe ubutumwa mu porogaramu burimwo ikode y'itangazo ryawe. Ushobora kandi kurungikira itsinda inomero y'ubwishyu bwawe.", "You received a message in the app with your listing code. You can also send your transaction reference to the team there."],
+  ["Déclarer mon paiement", "Menyesha ubwishyu bwanje", "Declare my payment"],
+  ["Voir mon message", "Raba ubutumwa bwanje", "See my message"],
+  ["Voir mes annonces", "Raba ivyatangajwe vyanje", "See my listings"],
+  ["Paye", "Ishura", "Pay"],
+  ["par Lumicash au", "ukoresheje Lumicash kuri", "by Lumicash to"],
+  ["avec le code", "ukoresheje ikode", "with code"],
+  ["en référence.", "nk'inyemezabwishyu.", "as reference."],
+  ["pour", "ku", "for"],
+  ["jours en ligne • Contact direct avec les acheteurs.", "iminsi ku rubuga • Uvugana n'abaguzi ubwawe.", "days online • Direct contact with buyers."],
+  // Mes annonces / statuts
+  ["Connecte-toi pour voir tes annonces.", "Injira kugira urabe ivyatangajwe vyawe.", "Log in to see your listings."],
+  ["Mes messages avec l'équipe", "Ubutumwa bwanje n'itsinda", "My messages with the team"],
+  ["Tu n'as pas encore d'annonce.", "Nta tangazo uragira.", "You have no listing yet."],
+  ["En attente de paiement", "Birindiriye ubwishyu", "Awaiting payment"],
+  ["Paiement déclaré — en vérification", "Ubwishyu bwamenyeshejwe — buriko buragenzurwa", "Payment declared — being verified"],
+  ["En ligne", "Ku rubuga", "Online"],
+  ["Expirée", "Yarangiye", "Expired"],
+  ["Chargement de tes annonces…", "Turiko turarondera ivyatangajwe vyawe…", "Loading your listings…"],
+  ["enregistrée", "vyanditswe", "saved"],
+  ["enregistrées", "vyanditswe", "saved"],
+  ["restant", "hasigaye", "remaining"],
+  ["restants", "hasigaye", "remaining"],
+  ["en ligne", "ku rubuga", "online"],
+  ["Code de l’annonce :", "Ikode y'itangazo :", "Listing code:"],
+  ["Code :", "Ikode :", "Code:"],
+  ["Expire le", "Izarangira ku", "Expires on"],
+  ["Pour publier cette annonce, paye", "Kugira utangaze iri tangazo, ishura", "To publish this listing, pay"],
+  ["Référence de transaction *", "Inomero y'ubwishyu *", "Transaction reference *"],
+  ["Le code reçu par SMS après le paiement", "Ikode wahawe muri SMS inyuma yo kwishura", "The code received by SMS after payment"],
+  ["Capture d’écran du paiement (facultative)", "Ifoto y'ubwishyu (si ngombwa)", "Payment screenshot (optional)"],
+  ["Référence déclarée :", "Inomero yamenyeshejwe :", "Declared reference:"],
+  ["Messages", "Ubutumwa", "Messages"],
+  ["Voir l’annonce", "Raba itangazo", "View listing"],
+  ["Supprimer", "Futa", "Delete"],
+  ["Supprimer définitivement cette annonce ?", "Urafuta iri tangazo burundu ?", "Permanently delete this listing?"],
+  ["Annonce supprimée.", "Itangazo ryafuswe.", "Listing deleted."],
+  ["Paiement déclaré. L’admin va le vérifier.", "Ubwishyu bwamenyeshejwe. Umuyobozi azobugenzura.", "Payment declared. The admin will verify it."],
+  // Messages
+  ["Tes échanges avec l'équipe Mimshach Isoko, annonce par annonce. C'est ici que tu reçois le code de ton annonce et que tu peux envoyer ta référence de transaction Lumicash.", "Uko uvugana n'itsinda rya Mimshach Isoko, itangazo ku rindi. Hano ni ho uhabwa ikode y'itangazo ryawe kandi ushobora kurungika inomero y'ubwishyu bwa Lumicash.", "Your exchanges with the Mimshach Isoko team, listing by listing. This is where you receive your listing code and can send your Lumicash transaction reference."],
+  ["Connecte-toi pour voir tes messages.", "Injira kugira urabe ubutumwa bwawe.", "Log in to see your messages."],
+  ["Aucun message pour le moment", "Nta butumwa burabaho", "No message yet"],
+  ["Quand tu crées une annonce, tu reçois ici un message avec le code de ton annonce et les instructions de paiement.", "Iyo ukoze itangazo, uhabwa hano ubutumwa burimwo ikode y'itangazo ryawe n'uko wishura.", "When you create a listing, you receive a message here with your listing code and payment instructions."],
+  ["Chargement de tes messages…", "Turiko turarondera ubutumwa bwawe…", "Loading your messages…"],
+  ["Équipe Mimshach Isoko", "Itsinda rya Mimshach Isoko", "Mimshach Isoko team"],
+  ["Référence de transaction Lumicash", "Inomero y'ubwishyu bwa Lumicash", "Lumicash transaction reference"],
+  ["Référence de transaction Lumicash (facultative)", "Inomero y'ubwishyu bwa Lumicash (si ngombwa)", "Lumicash transaction reference (optional)"],
+  ["Répondre au vendeur…", "Subiza umugurisha…", "Reply to the seller…"],
+  ["Écris ton message à l’équipe Mimshach Isoko…", "Andika ubutumwa bwawe ku tsinda rya Mimshach Isoko…", "Write your message to the Mimshach Isoko team…"],
+  ["Le code reçu par SMS après ton paiement", "Ikode wahawe muri SMS inyuma y'ubwishyu bwawe", "The code received by SMS after your payment"],
+  ["C’est le code reçu par SMS de Lumicash après ton paiement.", "Ni ikode wahawe muri SMS ya Lumicash inyuma y'ubwishyu bwawe.", "It is the code received by SMS from Lumicash after your payment."],
+  ["Ce n’est pas le code de ton annonce", "Si ikode y'itangazo ryawe", "It is not your listing code"],
+  ["Envoyer", "Rungika", "Send"],
+  ["Écris ton message avant de l’envoyer.", "Andika ubutumwa bwawe imbere yo kuburungika.", "Write your message before sending it."],
+  ["Réponse envoyée au vendeur.", "Inyishu yarungikiwe umugurisha.", "Reply sent to the seller."],
+  ["Message envoyé à l’équipe Mimshach Isoko.", "Ubutumwa bwarungikiwe itsinda rya Mimshach Isoko.", "Message sent to the Mimshach Isoko team."],
+  ["Impossible de charger les messages.", "Ntibishobotse kuronka ubutumwa.", "Unable to load messages."],
+  ["non lu", "bitarasomwa", "unread"],
+  ["non lus", "bitarasomwa", "unread"],
+  ["Vendeur :", "Umugurisha :", "Seller:"],
+  // Compte / authentification
+  ["Mon compte", "Konti yanje", "My account"],
+  ["C'est ta première connexion avec un mot de passe temporaire. Choisis un nouveau mot de passe.", "Ni ubwa mbere winjiye ukoresheje ijambo ry'ibanga ry'akanya gato. Hitamwo ijambo ry'ibanga rishasha.", "This is your first login with a temporary password. Choose a new password."],
+  ["Mot de passe temporaire *", "Ijambo ry'ibanga ry'akanya gato *", "Temporary password *"],
+  ["Nouveau mot de passe *", "Ijambo ry'ibanga rishasha *", "New password *"],
+  ["Choisir mon nouveau mot de passe", "Hitamwo ijambo ry'ibanga rishasha", "Choose my new password"],
+  ["Se connecter", "Injira", "Log in"],
+  ["Téléphone *", "Terefone *", "Phone *"],
+  ["Mot de passe *", "Ijambo ry'ibanga *", "Password *"],
+  ["Mot de passe oublié ?", "Wibagiye ijambo ry'ibanga ?", "Forgot your password?"],
+  ["Ton numéro de téléphone *", "Inomero ya terefone yawe *", "Your phone number *"],
+  ["Envoyer ma demande", "Rungika ico nsaba", "Send my request"],
+  ["Si ce numéro a un compte, ta demande est envoyée à l'admin. Tu recevras un mot de passe temporaire par téléphone.", "Nimba iyi nomero ifise konti, ico usaba carungikiwe umuyobozi. Uzohabwa ijambo ry'ibanga ry'akanya gato kuri terefone.", "If this number has an account, your request is sent to the admin. You will receive a temporary password by phone."],
+  ["Créer un compte", "Ugurura konti", "Create an account"],
+  ["Un compte te permet de publier tes annonces et de suivre tes paiements.", "Konti igufasha gutangaza ivyatangajwe vyawe no gukurikirana ubwishyu bwawe.", "An account lets you publish your listings and track your payments."],
+  ["Nom complet *", "Amazina yose *", "Full name *"],
+  ["Ex. : Niyonizigiye Gautier", "Urugero : Niyonizigiye Gautier", "E.g.: Niyonizigiye Gautier"],
+  ["J’accepte les", "Nemeye", "I accept the"],
+  ["Conditions Générales d’Utilisation", "Amategeko yo Gukoresha", "Terms of Use"],
+  ["et la", "n'", "and the"],
+  ["Politique de confidentialité", "Amategeko y'ibanga", "Privacy Policy"],
+  ["Créer mon compte", "Ugurura konti yanje", "Create my account"],
+  ["Mes messages", "Ubutumwa bwanje", "My messages"],
+  ["Changer le mot de passe", "Hindura ijambo ry'ibanga", "Change password"],
+  ["Mot de passe actuel *", "Ijambo ry'ibanga rya none *", "Current password *"],
+  ["Se déconnecter", "Sohoka", "Log out"],
+  ["Choisis d’abord ton nouveau mot de passe.", "Banza uhitamwo ijambo ry'ibanga rishasha.", "Choose your new password first."],
+  ["Connecté. Choisis un nouveau mot de passe.", "Winjiye. Hitamwo ijambo ry'ibanga rishasha.", "Logged in. Choose a new password."],
+  ["Bienvenue,", "Murakaza neza,", "Welcome,"],
+  ["Compte créé. Bienvenue,", "Konti yugururiwe. Murakaza neza,", "Account created. Welcome,"],
+  ["Pour créer ton compte, coche la case : tu dois accepter les Conditions Générales d’Utilisation et la Politique de confidentialité.", "Kugira wugurure konti, shira akamenyetso : ugomba kwemera Amategeko yo Gukoresha n'Amategeko y'ibanga.", "To create your account, tick the box: you must accept the Terms of Use and the Privacy Policy."],
+  ["Nouveau mot de passe enregistré.", "Ijambo ry'ibanga rishasha ryanditswe.", "New password saved."],
+  ["Mot de passe changé.", "Ijambo ry'ibanga ryahinduwe.", "Password changed."],
+  ["Tu es déconnecté(e).", "Wasohotse.", "You are logged out."],
+  // Admin
+  ["Tableau de bord Admin", "Ikibaho c'umuyobozi", "Admin dashboard"],
+  ["Accès réservé", "Abemerewe gusa", "Restricted access"],
+  ["Visiteurs par jour", "Abashitsi ku musi", "Visitors per day"],
+  ["7 derniers jours", "iminsi 7 iheze", "last 7 days"],
+  ["Messages des vendeurs", "Ubutumwa bw'abagurisha", "Seller messages"],
+  ["Aucun message de vendeur pour le moment.", "Nta butumwa bw'umugurisha burabaho.", "No seller message yet."],
+  ["Paiements à vérifier", "Ubwishyu bwo kugenzura", "Payments to verify"],
+  ["Aucun paiement à vérifier.", "Nta bwishyu bwo kugenzura.", "No payment to verify."],
+  ["Demandes de réinitialisation de mot de passe", "Ibisabwa vyo guhindura ijambo ry'ibanga", "Password reset requests"],
+  ["Aucune demande en attente.", "Nta gisabwa kirindiriye.", "No pending request."],
+  ["Toutes les annonces", "Ivyatangajwe vyose", "All listings"],
+  ["Aucune annonce.", "Nta tangazo.", "No listing."],
+  ["Réglages", "Igenamiterere", "Settings"],
+  ["Frais par annonce (FBu) *", "Amafaranga y'itangazo rimwe (FBu) *", "Fee per listing (FBu) *"],
+  ["Durée d'une annonce (jours) *", "Igihe itangazo rimara (iminsi) *", "Listing duration (days) *"],
+  ["Numéro de la plateforme *", "Inomero y'urubuga *", "Platform number *"],
+  ["Enregistrer", "Bika", "Save"],
+  ["Chargement…", "Turiko turarondera…", "Loading…"],
+  ["Visiteurs aujourd’hui", "Abashitsi uyu musi", "Visitors today"],
+  ["Visiteurs sur 7 jours", "Abashitsi mu minsi 7", "Visitors over 7 days"],
+  ["Visites aujourd’hui", "Ingendo uyu musi", "Visits today"],
+  ["Aujourd’hui :", "Uyu musi :", "Today:"],
+  ["visiteur", "umushitsi", "visitor"],
+  ["visiteurs", "abashitsi", "visitors"],
+  ["Auj.", "Uyu musi", "Today"],
+  ["Impossible de charger les visiteurs.", "Ntibishobotse kuronka abashitsi.", "Unable to load visitors."],
+  ["Réglages enregistrés.", "Igenamiterere ryabitswe.", "Settings saved."],
+  ["Paiement reçu — publier", "Ubwishyu bwakiriwe — tangaza", "Payment received — publish"],
+  ["Refuser", "Wanka", "Refuse"],
+  ["Annonce publiée.", "Itangazo ryatangajwe.", "Listing published."],
+  ["Refuser ce paiement ? L’annonce restera en attente de paiement.", "Uraka ubu bwishyu ? Itangazo rizoguma ririndiriye ubwishyu.", "Refuse this payment? The listing will stay awaiting payment."],
+  ["Paiement refusé.", "Ubwishyu bwanse.", "Payment refused."],
+  ["Approuver", "Emeza", "Approve"],
+  ["Ignorer", "Reka", "Ignore"],
+  ["Mot de passe temporaire à communiquer par téléphone :", "Ijambo ry'ibanga ry'akanya gato ryo kumenyesha kuri terefone :", "Temporary password to communicate by phone:"],
+  ["Demande approuvée. Communique le mot de passe temporaire par téléphone.", "Igisabwa cemejwe. Menyesha ijambo ry'ibanga ry'akanya gato kuri terefone.", "Request approved. Communicate the temporary password by phone."],
+  ["Demande ignorée.", "Igisabwa ciretswe.", "Request ignored."],
+  ["Tu as bien reçu le paiement de cette annonce ? Elle sera publiée.", "Wakiriwe neza ubwishyu bw'iri tangazo ? Rizotangazwa.", "Have you received payment for this listing? It will be published."],
+  ["Annonce publiée pour 30 jours.", "Itangazo ryatangajwe ku minsi 30.", "Listing published for 30 days."],
+  ["Cette page est réservée à l’administrateur.", "Iyi paji ni iy'umuyobozi gusa.", "This page is for the administrator only."],
+  ["Capture du paiement", "Ifoto y'ubwishyu", "Payment screenshot"],
+  // Pied de page et légal
+  ["Une question, besoin d’assistance ou une suggestion ?", "Ufise ikibazo, ukeneye ubufasha canke igitekerezo ?", "A question, need help or a suggestion?"],
+  ["Contactez l’équipe Mimshach Isoko au", "Vugana n'itsinda rya Mimshach Isoko kuri", "Contact the Mimshach Isoko team at"],
+  ["Confidentialité", "Ibanga", "Privacy"],
+  ["Informations légales", "Amakuru y'amategeko", "Legal information"],
+  ["Photo en grand", "Ifoto nini", "Large photo"],
+  ["Photo agrandie", "Ifoto yagutse", "Enlarged photo"],
+  ["Fermer", "Funga", "Close"],
+  ["Navigation principale", "Uko ugenda ku rubuga", "Main navigation"],
+  ["Appeler l'équipe Mimshach Isoko au 67 304 753", "Hamagara itsinda rya Mimshach Isoko kuri 67 304 753", "Call the Mimshach Isoko team at 67 304 753"],
+  ["Mimshach Isoko — retour à l'accueil", "Mimshach Isoko — subira ahabanza", "Mimshach Isoko — back to home"],
+  ["Étapes de publication", "Intambwe zo gutangaza", "Publishing steps"],
+  // Messages client et validations
+  ["Pas de connexion au serveur. Vérifie ta connexion et réessaie.", "Nta murongo uhuza na seriveri. Raba umurongo wawe ugerageze kandi.", "No connection to the server. Check your connection and try again."],
+  ["Une erreur est arrivée. Réessayez.", "Habaye ikosa. Gerageza kandi.", "An error occurred. Please try again."],
+  ["Annonce créée. Tu as reçu un message avec ton code d’annonce. Il reste le paiement de", "Itangazo ryakozwe. Wahawe ubutumwa burimwo ikode y'itangazo ryawe. Hasigaye kwishura", "Listing created. You received a message with your listing code. Payment of"],
+  ["Tu peux ajouter", "Ushobora gushirako", "You can add"],
+  ["photos au maximum.", "amafoto gusa.", "photos maximum."],
+  ["articles au maximum.", "ibintu gusa.", "items maximum."],
+  ["Article", "Ikintu", "Item"],
+  ["écris le nom de l’article, ou retire cette ligne.", "andika izina ry'ikintu, canke ukureko uwo murongo.", "write the item name, or remove this line."],
+  ["écris son prix en FBu (un nombre supérieur à 0).", "andika igiciro caco mu FBu (umubare urenze 0).", "write its price in FBu (a number above 0)."],
+  ["fait plus de 5 Mo. Choisis une photo plus petite.", "irenze 5 Mo. Hitamwo ifoto nto.", "is over 5 MB. Choose a smaller photo."],
+  ["La photo", "Ifoto", "The photo"],
+  ["Impossible de lire la photo", "Ntibishobotse gusoma ifoto", "Unable to read the photo"],
+  ["n’est pas une image lisible.", "si ifoto isomeka.", "is not a readable image."]
+];
+const I18N = { fr: {}, rn: {}, en: {} };
+I18N_PHRASES.forEach(function (row) {
+  I18N.fr[row[0]] = row[0];
+  I18N.rn[row[0]] = row[1];
+  I18N.en[row[0]] = row[2];
+});
+// Phrases longues d'abord, pour les remplacements dans les textes composés.
+const I18N_SORTED = I18N_PHRASES.slice().sort(function (a, b) {
+  return b[0].length - a[0].length;
+});
+
+// Traduit une phrase française de l'interface dans la langue choisie.
+function t(text) {
+  if (currentLang === 'fr' || text == null) return text;
+  const dict = I18N[currentLang];
+  const s = String(text);
+  if (dict[s]) return dict[s];
+  const trimmed = s.trim();
+  if (dict[trimmed]) {
+    return s.slice(0, s.indexOf(trimmed)) + dict[trimmed] +
+      s.slice(s.indexOf(trimmed) + trimmed.length);
+  }
+  let out = s;
+  I18N_SORTED.forEach(function (row) {
+    if (row[0].length >= 3 && out.indexOf(row[0]) !== -1) {
+      out = out.split(row[0]).join(currentLang === 'rn' ? row[1] : row[2]);
+    }
+  });
+  return out;
+}
+
+// Contenus écrits par les vendeurs / l'équipe : jamais traduits.
+const I18N_SKIP_SELECTOR = '.legal-card, .card-title, .detail-description, ' +
+  '.detail-item-name, .detail-card h1, .my-item h3, .conv-title, .msg-text, ' +
+  '.profile-name, #account-name, .lang-switch, script, style';
+const i18nOriginalText = new WeakMap();
+const i18nOriginalAttrs = new WeakMap();
+const i18nLastApplied = new WeakMap();
+let i18nApplying = false;
+
+function i18nSkipNode(node) {
+  const el = node.nodeType === 1 ? node : node.parentElement;
+  return !el || !!el.closest(I18N_SKIP_SELECTOR);
+}
+
+function translateDOM(root) {
+  if (!root) return;
+  i18nApplying = true;
+  try {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+      if (i18nSkipNode(node)) return;
+      if (!i18nOriginalText.has(node)) i18nOriginalText.set(node, node.nodeValue);
+      const original = i18nOriginalText.get(node);
+      const translated = currentLang === 'fr' ? original : t(original);
+      i18nLastApplied.set(node, translated);
+      if (node.nodeValue !== translated) node.nodeValue = translated;
+    });
+    const els = root.querySelectorAll ?
+      root.querySelectorAll('[placeholder], [aria-label], [title], [alt]') : [];
+    els.forEach(function (el) {
+      if (el.closest(I18N_SKIP_SELECTOR)) return;
+      if (!i18nOriginalAttrs.has(el)) i18nOriginalAttrs.set(el, {});
+      const saved = i18nOriginalAttrs.get(el);
+      ['placeholder', 'aria-label', 'title', 'alt'].forEach(function (attr) {
+        if (!el.hasAttribute(attr)) return;
+        if (!(attr in saved)) saved[attr] = el.getAttribute(attr);
+        const value = currentLang === 'fr' ? saved[attr] : t(saved[attr]);
+        if (el.getAttribute(attr) !== value) el.setAttribute(attr, value);
+      });
+    });
+  } finally {
+    i18nApplying = false;
+  }
+}
+
+function applyLanguage(lang) {
+  currentLang = ['fr', 'rn', 'en'].indexOf(lang) !== -1 ? lang : 'fr';
+  localStorage.setItem(LANG_KEY, currentLang);
+  document.documentElement.lang = currentLang;
+  const select = document.getElementById('lang-select');
+  if (select) select.value = currentLang;
+  document.querySelectorAll('[data-legal-notice]').forEach(function (el) {
+    el.classList.toggle('hidden', currentLang === 'fr');
+    el.textContent = currentLang === 'rn'
+      ? 'Iyi nyandiko iri mu Gifaransa.'
+      : 'This document is in French.';
+  });
+  translateDOM(document.body);
+}
+
+// Les vues dynamiques naissent en français : on les traduit à l'arrivée.
+const i18nObserver = new MutationObserver(function (mutations) {
+  if (i18nApplying || currentLang === 'fr') return;
+  mutations.forEach(function (m) {
+    m.addedNodes.forEach(function (node) {
+      if (node.nodeType === 1) translateDOM(node);
+      else if (node.nodeType === 3 && !i18nSkipNode(node)) {
+        if (!i18nOriginalText.has(node)) i18nOriginalText.set(node, node.nodeValue);
+        const translated = t(i18nOriginalText.get(node));
+        i18nLastApplied.set(node, translated);
+        node.nodeValue = translated;
+      }
+    });
+    if (m.type === 'characterData' && !i18nSkipNode(m.target)) {
+      // Notre propre traduction ne doit pas écraser la source française.
+      if (i18nLastApplied.get(m.target) === m.target.nodeValue) return;
+      // Texte mis à jour par le code (compteurs, flash…) : nouvelle source FR.
+      i18nOriginalText.set(m.target, m.target.nodeValue);
+      const translated = t(m.target.nodeValue);
+      i18nLastApplied.set(m.target, translated);
+      if (m.target.nodeValue !== translated) m.target.nodeValue = translated;
+    }
+  });
+});
+if (document.body) {
+  i18nObserver.observe(document.body,
+    { childList: true, subtree: true, characterData: true });
+}
+const langSelectEl = document.getElementById('lang-select');
+if (langSelectEl) {
+  langSelectEl.addEventListener('change', function () {
+    applyLanguage(langSelectEl.value);
+  });
+}
+applyLanguage(currentLang);
+
+
 /* ---------- Constantes ---------- */
 
 // Les 26 catégories de la marketplace (16 approuvées par Gautier le
@@ -155,7 +623,7 @@ function timeAgoFr(iso) {
   if (isNaN(then)) return '';
   const diff = Date.now() - then;
   const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return 'Publié à l\u2019instant';
+  if (minutes < 1) return t('Publié à l\u2019instant');
   if (minutes < 60) return 'Publié il y a ' + minutes + ' minute' + (minutes > 1 ? 's' : '');
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return 'Publié il y a ' + hours + ' heure' + (hours > 1 ? 's' : '');
@@ -278,7 +746,7 @@ const flashEl = document.getElementById('flash');
 let flashTimer = null;
 
 function showFlash(message, type) {
-  flashEl.textContent = message;
+  flashEl.textContent = t(message);
   flashEl.className = 'flash ' + (type === 'success' ? 'success' : 'error');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (flashTimer) clearTimeout(flashTimer);
@@ -749,9 +1217,13 @@ function listingShareUrl(id) {
 }
 
 function listingShareText(l) {
+  const intro = currentLang === 'rn'
+    ? 'Raba kuri Mimshach Isoko, isoko rya Burundi bwose :'
+    : currentLang === 'en'
+      ? 'See it on Mimshach Isoko, the marketplace for all of Burundi:'
+      : 'À voir sur Mimshach Isoko, la marketplace pour tout le Burundi :';
   return l.title + ' — ' + formatPrice(l.price_fbu) + ' (' + (l.city || 'Burundi') + ')\n' +
-    'À voir sur Mimshach Isoko, la marketplace pour tout le Burundi :\n' +
-    listingShareUrl(l.id);
+    intro + '\n' + listingShareUrl(l.id);
 }
 
 /* ---------- Acheter : contact direct du vendeur sur WhatsApp ---------- */
@@ -759,11 +1231,21 @@ function listingShareText(l) {
 // Prix affichable dans un message d'achat, ou '' si le prix est absent/nul.
 function buyPricePart(price) {
   const n = Number(price);
-  return isFinite(n) && n > 0 ? ' à ' + formatPrice(n) : '';
+  return isFinite(n) && n > 0 ? (currentLang === 'en' ? ' for ' : currentLang === 'rn' ? ' kuri ' : ' à ') + formatPrice(n) : '';
 }
 
 // Message pré-rempli pour acheter une annonce entière.
 function buyListingText(l) {
+  if (currentLang === 'rn') {
+    return 'Bwakeye, ndashaka kugura « ' + l.title + ' »' + buyPricePart(l.price_fbu) +
+      ', nabibonye kuri Mimshach Isoko' + (l.city ? ' (' + l.city + ')' : '') +
+      '. Biracahari ?\n' + listingShareUrl(l.id);
+  }
+  if (currentLang === 'en') {
+    return 'Hello, I want to buy “' + l.title + '”' + buyPricePart(l.price_fbu) +
+      ', seen on Mimshach Isoko' + (l.city ? ' (' + l.city + ')' : '') +
+      '. Is it still available?\n' + listingShareUrl(l.id);
+  }
   return 'Bonjour, je veux acheter « ' + l.title + ' »' + buyPricePart(l.price_fbu) +
     ', vu sur Mimshach Isoko' + (l.city ? ' (' + l.city + ')' : '') +
     '. Est-ce encore disponible ?\n' + listingShareUrl(l.id);
@@ -771,6 +1253,18 @@ function buyListingText(l) {
 
 // Message pré-rempli pour acheter un article précis d'une boutique.
 function buyItemText(l, it) {
+  if (currentLang === 'rn') {
+    return 'Bwakeye, ndashaka kugura « ' + it.name + ' »' + buyPricePart(it.price_fbu) +
+      ', nabibonye kuri Mimshach Isoko mw’itangazo « ' + l.title + ' »' +
+      (l.city ? ' (' + l.city + ')' : '') +
+      '. Biracahari ?\n' + listingShareUrl(l.id);
+  }
+  if (currentLang === 'en') {
+    return 'Hello, I want to buy “' + it.name + '”' + buyPricePart(it.price_fbu) +
+      ', seen on Mimshach Isoko in the listing “' + l.title + '”' +
+      (l.city ? ' (' + l.city + ')' : '') +
+      '. Is it still available?\n' + listingShareUrl(l.id);
+  }
   return 'Bonjour, je veux acheter « ' + it.name + ' »' + buyPricePart(it.price_fbu) +
     ', vu sur Mimshach Isoko dans l\u2019annonce « ' + l.title + ' »' +
     (l.city ? ' (' + l.city + ')' : '') +
@@ -1288,7 +1782,7 @@ function buildMyListingItem(l, settings) {
       '<p class="my-item-meta">' + esc(daysText) + esc(l.city || '') + ' • ' + esc(normalizeCategory(l)) + '</p>' +
       '<p class="my-item-meta">Code de l\u2019annonce : <span class="code">' + esc(l.code || '') + '</span></p>' +
       (l.expires_at && status !== 'live'
-        ? '<p class="my-item-meta">Expire le ' + esc(new Date(l.expires_at).toLocaleDateString('fr-FR')) + '</p>'
+        ? '<p class="my-item-meta">Expire le ' + esc(new Date(l.expires_at).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'fr-FR')) + '</p>'
         : '') +
     '</div></div>' + daysProgressHtml;
   // Formulaire de déclaration de paiement pour une annonce en attente.
@@ -1335,7 +1829,7 @@ function buildMyListingItem(l, settings) {
   });
   item.querySelectorAll('[data-delete-listing]').forEach(function (btn) {
     btn.addEventListener('click', async function () {
-      if (!window.confirm('Supprimer définitivement cette annonce ?')) return;
+      if (!window.confirm(t('Supprimer définitivement cette annonce ?'))) return;
       try {
         await api('/api/listings/' + encodeURIComponent(btn.dataset.deleteListing), { method: 'DELETE' });
         showFlash('Annonce supprimée.', 'success');
@@ -1401,8 +1895,8 @@ async function refreshUnreadMessages() {
 function formatMessageDate(iso) {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' +
-    d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' }) + ' à ' +
+    d.toLocaleTimeString(currentLang === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
 
 // Ouvre la vue Messages, éventuellement sur la conversation d'une annonce.
@@ -1781,7 +2275,7 @@ async function loadAdminVisitors() {
       const isToday = idx === days.length - 1;
       const height = max > 0 ? Math.max(4, Math.round((d.uniques / max) * 118)) : 4;
       const dayLabel = new Date(d.date + 'T12:00:00')
-        .toLocaleDateString('fr-FR', { weekday: 'short' })
+        .toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'short' })
         .replace('.', '');
       const label = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
       return '<div class="visitor-col' + (isToday ? ' today' : '') + '" title="' + esc(d.date) + ' : ' + d.uniques +
@@ -1884,7 +2378,7 @@ async function loadAdminPayments() {
       });
       item.querySelectorAll('[data-reject]').forEach(function (btn) {
         btn.addEventListener('click', async function () {
-          if (!window.confirm('Refuser ce paiement ? L\u2019annonce restera en attente de paiement.')) return;
+          if (!window.confirm(t('Refuser ce paiement ? L\u2019annonce restera en attente de paiement.'))) return;
           try {
             await api('/api/admin/payments/' + encodeURIComponent(btn.dataset.reject) + '/reject', { method: 'POST' });
             showFlash('Paiement refusé.', 'success');
@@ -1987,7 +2481,7 @@ async function loadAdminListings() {
       const publishBtn = item.querySelector('[data-publish-admin]');
       if (publishBtn) {
         publishBtn.addEventListener('click', async function () {
-          if (!window.confirm('Tu as bien reçu le paiement de cette annonce ? Elle sera publiée.')) return;
+          if (!window.confirm(t('Tu as bien reçu le paiement de cette annonce ? Elle sera publiée.'))) return;
           try {
             await api('/api/admin/payments/' + encodeURIComponent(l.id) + '/verify', { method: 'POST' });
             showFlash('Annonce publiée pour 30 jours.', 'success');
@@ -1997,7 +2491,7 @@ async function loadAdminListings() {
         });
       }
       item.querySelector('[data-delete-admin]').addEventListener('click', async function () {
-        if (!window.confirm('Supprimer définitivement cette annonce ?')) return;
+        if (!window.confirm(t('Supprimer définitivement cette annonce ?'))) return;
         try {
           await api('/api/admin/listings/' + encodeURIComponent(l.id), { method: 'DELETE' });
           showFlash('Annonce supprimée.', 'success');
