@@ -380,7 +380,7 @@ function buildCategoryChips() {
   all.type = 'button';
   all.className = 'cat-tile cat-all';
   all.dataset.category = '';
-  all.innerHTML = '<span class="cat-tile-icon" aria-hidden="true">' + icon('grid') + '</span><span>Tout voir</span>';
+  all.innerHTML = '<span class="cat-tile-icon" aria-hidden="true">' + icon('grid') + '</span><span class="cat-tile-label">Tout voir</span>';
   categoryChips.appendChild(all);
   CATEGORIES.forEach(function (cat) {
     const meta = categoryMeta(cat);
@@ -388,7 +388,7 @@ function buildCategoryChips() {
     chip.type = 'button';
     chip.className = 'cat-tile ' + meta.cls;
     chip.dataset.category = cat;
-    chip.innerHTML = '<span class="cat-tile-icon" aria-hidden="true">' + icon(meta.icon) + '</span><span>' + esc(cat) + '</span>';
+    chip.innerHTML = '<span class="cat-tile-icon" aria-hidden="true">' + icon(meta.icon) + '</span><span class="cat-tile-label">' + esc(cat) + '</span>';
     categoryChips.appendChild(chip);
   });
   categoryChips.querySelectorAll('.cat-tile').forEach(function (chip) {
@@ -432,24 +432,24 @@ if (listingsResetBtn) {
 // quand il n'y a pas encore d'annonce avec photo à montrer.
 const SHOWCASE_DEFAULTS = [
   {
-    icon: 'bag',
+    photo: 'showcase-vendre.jpg',
     badge: 'Vendre',
-    title: 'Vendez sur Mimshach Isoko',
-    sub: '10 000 FBu pour 30 jours, partout au Burundi',
+    title: 'Vendez sur Mimshach Isoko — 10 000 FBu / 30 jours',
+    alt: 'Une vendeuse souriante dans sa boutique, téléphone à la main',
     goto: 'sell'
   },
   {
-    icon: 'chat',
+    photo: 'showcase-acheter.jpg',
     badge: 'Acheter',
     title: 'Achetez en contact direct avec le vendeur',
-    sub: 'Prix affichés, sans surprise, sans intermédiaire',
+    alt: 'Un acheteur et une vendeuse se serrent la main devant une maison et une voiture',
     goto: null
   },
   {
-    icon: 'pin',
+    photo: 'showcase-burundi.jpg',
     badge: 'Partout au Burundi',
     title: 'Maisons, voitures, habits, boutiques…',
-    sub: 'La marketplace pour tout le Burundi',
+    alt: 'Un marché vivant au Burundi, vendeurs et clients souriants',
     goto: null
   }
 ];
@@ -543,13 +543,19 @@ function buildShowcase(listings) {
     slide.type = 'button';
     slide.className = 'showcase-slide';
     slide.setAttribute('aria-label', d.title);
+    slide.classList.add('showcase-slide-default');
     slide.innerHTML =
-      '<span class="showcase-default">' +
-        '<span class="showcase-default-icon" aria-hidden="true">' + icon(d.icon) + '</span>' +
+      '<img class="showcase-photo" src="' + d.photo + '" alt="' + esc(d.alt) + '">' +
+      '<span class="showcase-caption">' +
         '<span class="showcase-badge">' + esc(d.badge) + '</span>' +
         '<span class="showcase-title">' + esc(d.title) + '</span>' +
-        '<span class="showcase-sub">' + esc(d.sub) + '</span>' +
       '</span>';
+    const dimg = slide.querySelector('img.showcase-photo');
+    dimg.addEventListener('error', function () {
+      // Photo par défaut illisible : fond dégradé de secours, légende gardée.
+      dimg.remove();
+      slide.classList.add('showcase-fallback');
+    });
     if (d.goto) {
       slide.addEventListener('click', function () { showView(d.goto); });
     }
