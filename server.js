@@ -1300,9 +1300,13 @@ app.use((err, req, res, next) => {
   res.status(status).json({ ok: false, error: message });
 });
 
+if (require.main === module) {
 app.listen(PORT, () => {
   console.log(`Mimshach Isoko : serveur démarré sur le port ${PORT}`);
   if (!hasDb) {
     console.log('DATABASE_URL non défini : les routes /api/* répondront une erreur, la page d’accueil reste servie.');
   }
 });
+}
+
+module.exports = app;
