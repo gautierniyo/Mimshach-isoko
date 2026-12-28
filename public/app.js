@@ -22,7 +22,7 @@ const I18N_PHRASES = [
   ["Mes annonces", "Ivyatangajwe vyanje", "My listings"],
   ["Vendre", "Kugurisha", "Sell"],
   ["Compte", "Konti", "Account"],
-  ["Favoris", "Ibyo nkunda", "Favorites"],
+  ["Favoris", "Ivyo nkunda", "Favorites"],
   ["Admin", "Admin", "Admin"],
   ["Aucun favori pour le moment", "Nta kintu ukunda urabika", "No favorites yet"],
   ["Aucun favori pour le moment. Appuie sur le cœur d'une annonce pour la garder ici.", "Nta kintu ukunda urabika. Kanda umutima w'itangazo kugira uribike hano.", "No favorites yet. Tap the heart on a listing to keep it here."],
