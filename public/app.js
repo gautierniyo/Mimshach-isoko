@@ -22,7 +22,12 @@ const I18N_PHRASES = [
   ["Mes annonces", "Ivyatangajwe vyanje", "My listings"],
   ["Vendre", "Kugurisha", "Sell"],
   ["Compte", "Konti", "Account"],
+  ["Favoris", "Ibyo nkunda", "Favorites"],
   ["Admin", "Admin", "Admin"],
+  ["Aucun favori pour le moment", "Nta kintu ukunda urabika", "No favorites yet"],
+  ["Aucun favori pour le moment. Appuie sur le cœur d'une annonce pour la garder ici.", "Nta kintu ukunda urabika. Kanda umutima w'itangazo kugira uribike hano.", "No favorites yet. Tap the heart on a listing to keep it here."],
+  ["Ajouter aux favoris", "Gushira mu byo nkunda", "Add to favorites"],
+  ["Retirer des favoris", "Gukura mu byo nkunda", "Remove from favorites"],
   ["La marketplace pour tout le Burundi", "Isoko rya Burundi bwose", "The marketplace for all of Burundi"],
   ["Achetez", "Gura", "Buy"],
   ["Vendez", "Gurisha", "Sell"],
@@ -535,6 +540,7 @@ const ICON_PATHS = {
   shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
   utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
   glass: '<path d="M5 3h14l-7 8z"/><path d="M12 11v8"/><path d="M8 21h8"/>',
@@ -652,6 +658,7 @@ const state = {
   settings: null,           // { listing_fee_fbu, listing_duration_days, platform_phone }
   currentView: 'home',
   detailListingId: null,
+  detailReturnView: 'home', // vue où revenir depuis le détail (accueil ou favoris)
   pendingDeclareId: null,   // annonce pour laquelle ouvrir le formulaire de paiement
   messagesFocusId: null,    // conversation à ouvrir en arrivant dans Messages
   unreadMessages: 0,        // messages non lus (badge)
@@ -777,7 +784,7 @@ lightboxEl.addEventListener('click', function (e) {
 
 /* ---------- Navigation par onglets (sans rechargement) ---------- */
 
-const VIEWS = ['home', 'detail', 'sell', 'my-listings', 'messages', 'account', 'admin', 'cgu', 'confidentialite'];
+const VIEWS = ['home', 'detail', 'sell', 'my-listings', 'favorites', 'messages', 'account', 'admin', 'cgu', 'confidentialite'];
 
 function showView(name) {
   // Si un changement de mot de passe est imposé, tout mène au compte.
@@ -791,10 +798,11 @@ function showView(name) {
     document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
   });
   document.querySelectorAll('.nav-btn').forEach(function (btn) {
-    // La vue Messages n'a pas son propre onglet : on éclaire « Compte ».
+    // Les vues Messages et Admin n'ont pas leur propre onglet (Admin vit
+    // dans Compte, pour garder Vendre au centre) : on éclaire « Compte ».
     btn.classList.toggle('active',
       btn.dataset.view === name ||
-      (name === 'messages' && btn.dataset.view === 'account') ||
+      ((name === 'messages' || name === 'admin') && btn.dataset.view === 'account') ||
       ((name === 'cgu' || name === 'confidentialite') && btn.dataset.view === state.legalReturnView));
   });
   hideFlash();
@@ -802,6 +810,7 @@ function showView(name) {
   if (name === 'home') loadListings();
   if (name === 'sell') renderSellView();
   if (name === 'my-listings') loadMyListings();
+  if (name === 'favorites') loadFavorites();
   if (name === 'messages') loadMessagesView();
   if (name === 'account') renderAccountView();
   if (name === 'admin') loadAdmin();
@@ -818,7 +827,7 @@ document.querySelectorAll('[data-goto]').forEach(function (btn) {
   btn.addEventListener('click', function () { showView(btn.dataset.goto); });
 });
 document.getElementById('detail-back').addEventListener('click', function () {
-  showView('home');
+  showView(state.detailReturnView === 'favorites' ? 'favorites' : 'home');
 });
 
 /* ---------- Pages légales (CGU / confidentialité) ---------- */
@@ -1136,6 +1145,136 @@ function skeletonCards() {
   return html;
 }
 
+/* ---------- Favoris (sans compte, gardés sur le téléphone) ---------- */
+
+// Les acheteurs n'ont pas de compte : leurs favoris vivent dans le
+// navigateur de leur téléphone (tableau d'IDs d'annonces, plus récent
+// en premier). Rien n'est envoyé au serveur.
+const FAVORITES_KEY = 'mimshach_favorites';
+
+function getFavorites() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    const seen = {};
+    return raw.map(String).filter(function (id) {
+      if (!id || seen[id]) return false;
+      seen[id] = true;
+      return true;
+    });
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveFavorites(ids) {
+  try {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
+  } catch (e) { /* stockage plein ou bloqué : les favoris restent en mémoire d'écran */ }
+}
+
+function isFavorite(id) {
+  return getFavorites().indexOf(String(id)) !== -1;
+}
+
+// Met un bouton cœur dans le bon état (plein orange si favori).
+function paintFavButton(btn, fav) {
+  btn.classList.toggle('is-fav', fav);
+  btn.setAttribute('aria-pressed', fav ? 'true' : 'false');
+  const labelFr = fav ? 'Retirer des favoris' : 'Ajouter aux favoris';
+  btn.setAttribute('aria-label', t(labelFr));
+  // Garde la source française à jour pour les changements de langue.
+  if (!i18nOriginalAttrs.has(btn)) i18nOriginalAttrs.set(btn, {});
+  i18nOriginalAttrs.get(btn)['aria-label'] = labelFr;
+}
+
+// HTML du bouton cœur (carte et détail). data-fav-btn = id de l'annonce.
+function favButtonHtml(id, extraClass) {
+  const fav = isFavorite(id);
+  return '<button type="button" class="fav-btn' + (extraClass ? ' ' + extraClass : '') +
+    (fav ? ' is-fav' : '') + '" data-fav-btn="' + esc(id) +
+    '" aria-pressed="' + (fav ? 'true' : 'false') +
+    '" aria-label="' + (fav ? 'Retirer des favoris' : 'Ajouter aux favoris') + '">' +
+    icon('heart') + '</button>';
+}
+
+// Branche tous les boutons cœur présents dans un conteneur.
+function bindFavButtons(root) {
+  root.querySelectorAll('[data-fav-btn]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      e.preventDefault();
+      toggleFavorite(btn.dataset.favBtn);
+    });
+  });
+}
+
+function toggleFavorite(id) {
+  id = String(id);
+  let ids = getFavorites();
+  if (ids.indexOf(id) !== -1) {
+    ids = ids.filter(function (x) { return x !== id; });
+  } else {
+    ids.unshift(id);
+  }
+  saveFavorites(ids);
+  // Tous les cœurs de cette annonce à l'écran changent ensemble
+  // (accueil, détail, favoris).
+  const fav = ids.indexOf(id) !== -1;
+  document.querySelectorAll('[data-fav-btn="' + id + '"]').forEach(function (btn) {
+    paintFavButton(btn, fav);
+  });
+  // Dans la vue Favoris, retirer un favori fait disparaître sa carte.
+  if (state.currentView === 'favorites') renderFavorites();
+}
+
+// Annonces favorites publiées, dans l'ordre des favoris (récent d'abord).
+let favoritesListings = [];
+
+function renderFavorites() {
+  const grid = document.getElementById('favorites-grid');
+  const empty = document.getElementById('favorites-empty');
+  const countEl = document.getElementById('favorites-count');
+  const ids = getFavorites();
+  const shown = favoritesListings.filter(function (l) {
+    return ids.indexOf(String(l.id)) !== -1;
+  });
+  grid.innerHTML = '';
+  if (countEl) {
+    countEl.textContent = shown.length
+      ? shown.length + ' annonce' + (shown.length > 1 ? 's' : '')
+      : '';
+  }
+  empty.classList.toggle('hidden', shown.length > 0);
+  shown.forEach(function (l) { grid.appendChild(buildListingCard(l)); });
+}
+
+async function loadFavorites() {
+  const ids = getFavorites();
+  if (!ids.length) {
+    favoritesListings = [];
+    renderFavorites();
+    return;
+  }
+  const grid = document.getElementById('favorites-grid');
+  grid.innerHTML = skeletonCards();
+  document.getElementById('favorites-empty').classList.add('hidden');
+  try {
+    // /api/listings ne renvoie que les annonces publiées et non expirées :
+    // un favori disparu ou expiré est simplement nettoyé de la liste.
+    const data = await api('/api/listings');
+    const published = {};
+    (data.listings || []).forEach(function (l) { published[String(l.id)] = l; });
+    const kept = ids.filter(function (id) { return !!published[id]; });
+    if (kept.length !== ids.length) saveFavorites(kept);
+    favoritesListings = kept.map(function (id) { return published[id]; });
+    renderFavorites();
+  } catch (err) {
+    grid.innerHTML = '';
+    showFlash(err.message, 'error');
+  }
+}
+
 async function loadListings() {
   listingsLoading.classList.add('hidden');
   listingsEmpty.classList.add('hidden');
@@ -1176,34 +1315,41 @@ function renderListings(listings) {
   listingsEmpty.classList.add('hidden');
   // Ordre renvoyé par le serveur : les plus récentes d'abord.
   listings.forEach(function (l) {
-    const card = document.createElement('article');
-    card.className = 'card';
-    const displayCat = normalizeCategory(l);
-    let mediaHtml;
-    if (l.photos && l.photos.length) {
-      mediaHtml = '<img class="card-photo" src="' + photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '" loading="lazy">';
-    } else {
-      mediaHtml = '<div class="card-photo-placeholder"><img src="logo.jpg" alt="Mimshach Isoko"></div>';
-    }
-    card.innerHTML =
-      '<div class="card-media">' + mediaHtml +
-        '<span class="card-cat-chip">' + esc(displayCat) + '</span>' +
-      '</div>' +
-      '<div class="card-body">' +
-        '<p class="card-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
-        '<h2 class="card-title">' + esc(l.title) + '</h2>' +
-        '<p class="card-meta">' + icon('pin') + '<span>' + esc(l.city || '') + '</span></p>' +
-        '<a class="btn btn-primary card-buy" href="' + esc(buyWhatsAppUrl(l.phone, buyListingText(l))) +
-          '" target="_blank" rel="noopener" aria-label="Acheter : ' + esc(l.title) + '">' +
-          icon('cart') + 'Acheter</a>' +
-      '</div>';
-    card.addEventListener('click', function (e) {
-      // Le bouton Acheter ouvre WhatsApp sans ouvrir le détail de l'annonce.
-      if (e.target.closest('.card-buy')) return;
-      showDetail(l.id);
-    });
-    listingsGrid.appendChild(card);
+    listingsGrid.appendChild(buildListingCard(l));
   });
+}
+
+// Carte d'annonce, partagée entre l'accueil et les favoris.
+function buildListingCard(l) {
+  const card = document.createElement('article');
+  card.className = 'card';
+  const displayCat = normalizeCategory(l);
+  let mediaHtml;
+  if (l.photos && l.photos.length) {
+    mediaHtml = '<img class="card-photo" src="' + photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '" loading="lazy">';
+  } else {
+    mediaHtml = '<div class="card-photo-placeholder"><img src="logo.jpg" alt="Mimshach Isoko"></div>';
+  }
+  card.innerHTML =
+    '<div class="card-media">' + mediaHtml +
+      '<span class="card-cat-chip">' + esc(displayCat) + '</span>' +
+      favButtonHtml(l.id, 'card-fav-btn') +
+    '</div>' +
+    '<div class="card-body">' +
+      '<p class="card-price">' + esc(formatPrice(l.price_fbu)) + '</p>' +
+      '<h2 class="card-title">' + esc(l.title) + '</h2>' +
+      '<p class="card-meta">' + icon('pin') + '<span>' + esc(l.city || '') + '</span></p>' +
+      '<a class="btn btn-primary card-buy" href="' + esc(buyWhatsAppUrl(l.phone, buyListingText(l))) +
+        '" target="_blank" rel="noopener" aria-label="Acheter : ' + esc(l.title) + '">' +
+        icon('cart') + 'Acheter</a>' +
+    '</div>';
+  bindFavButtons(card);
+  card.addEventListener('click', function (e) {
+    // Les boutons Acheter et cœur agissent sans ouvrir le détail.
+    if (e.target.closest('.card-buy') || e.target.closest('.fav-btn')) return;
+    showDetail(l.id);
+  });
+  return card;
 }
 
 /* ---------- VUE DÉTAIL ---------- */
@@ -1297,6 +1443,9 @@ async function copyText(text) {
 
 async function showDetail(id) {
   state.detailListingId = id;
+  if (state.currentView === 'favorites' || state.currentView === 'home') {
+    state.detailReturnView = state.currentView;
+  }
   showView('detail');
   const content = document.getElementById('detail-content');
   content.innerHTML = '<p class="loading">Chargement de l\u2019annonce…</p>';
@@ -1315,7 +1464,8 @@ function renderDetail(l) {
   const telNumber = '+257' + normalizePhone(phone);
   const hasPhotos = l.photos && l.photos.length;
   let photosHtml = '<div class="detail-photo-wrap">' +
-    '<button type="button" class="round-btn detail-share-round" id="share-round" aria-label="Partager cette annonce">' + icon('share') + '</button>';
+    '<button type="button" class="round-btn detail-share-round" id="share-round" aria-label="Partager cette annonce">' + icon('share') + '</button>' +
+    favButtonHtml(l.id, 'detail-fav-btn');
   if (hasPhotos) {
     photosHtml += '<img class="detail-photo" id="detail-main-photo" src="' +
       photoSrc(l.photos[0]) + '" alt="' + esc(l.title) + '">';
@@ -1402,6 +1552,7 @@ function renderDetail(l) {
       '<a class="btn btn-secondary" href="tel:' + esc(telNumber) + '">' + icon('phone') + 'Appeler</a>' +
       '<button type="button" class="btn btn-secondary" id="share-sticky">' + icon('share') + 'Partager</button>' +
     '</div>';
+  bindFavButtons(content);
   // Photo principale cliquable en grand, miniatures pour changer de photo.
   const mainPhoto = document.getElementById('detail-main-photo');
   if (mainPhoto) mainPhoto.addEventListener('click', function () { openLightbox(mainPhoto.src); });
@@ -1869,7 +2020,7 @@ function buildMyListingItem(l, settings) {
 function setUnreadBadges(count) {
   state.unreadMessages = count || 0;
   const label = state.unreadMessages > 99 ? '99+' : String(state.unreadMessages);
-  ['nav-account-badge', 'nav-admin-badge', 'account-messages-badge', 'my-messages-badge']
+  ['nav-account-badge', 'account-admin-unread-badge', 'account-messages-badge', 'my-messages-badge']
     .forEach(function (id) {
       const el = document.getElementById(id);
       if (!el) return;
@@ -2120,9 +2271,16 @@ function renderAccountView() {
   updateAdminNav();
 }
 
+// Le bouton Admin vit dans la vue Compte (visible seulement pour l'admin),
+// pour que la barre du bas garde 5 boutons avec Vendre exactement au centre.
 function updateAdminNav() {
-  document.getElementById('nav-admin').classList.toggle('hidden', !(state.user && state.user.is_admin));
+  const btn = document.getElementById('account-admin-btn');
+  if (btn) btn.classList.toggle('hidden', !(state.user && state.user.is_admin));
 }
+
+document.getElementById('account-admin-btn').addEventListener('click', function () {
+  showView('admin');
+});
 
 // Connexion
 document.getElementById('login-form').addEventListener('submit', async function (e) {

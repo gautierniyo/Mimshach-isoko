@@ -368,13 +368,27 @@ a { color: var(--blue-800); }
 }
 .card-photo-placeholder img { width: 46%; height: auto; object-fit: contain; opacity: .9; }
 .card-cat-chip {
-  position: absolute; left: 10px; top: 10px; max-width: calc(100% - 20px);
+  position: absolute; left: 10px; top: 10px; max-width: calc(100% - 68px);
   padding: 4px 10px; border-radius: var(--r-pill);
   background: rgba(7, 28, 63, .55); color: #fff;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   font-size: .72rem; font-weight: 700; letter-spacing: .01em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* Bouton cœur (favoris) : contour bleu, plein orange quand favori. */
+.fav-btn {
+  width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; border: none;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, .9); color: var(--blue-900);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-md);
+  transition: transform .15s ease, color .2s ease;
+}
+.fav-btn svg { width: 21px; height: 21px; }
+.fav-btn:active { transform: scale(.9); }
+.fav-btn.is-fav { color: var(--orange-600); }
+.fav-btn.is-fav svg { fill: var(--orange); stroke: var(--orange-600); }
+.card-fav-btn { position: absolute; right: 10px; top: 10px; z-index: 3; }
 .card-body { padding: var(--sp-3) var(--sp-4) var(--sp-4); display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .card-price { font-size: 1.16rem; font-weight: 800; letter-spacing: -.015em; color: var(--orange-600); overflow-wrap: anywhere; }
 .card-title {
@@ -488,6 +502,11 @@ a { color: var(--blue-800); }
 .detail-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; cursor: zoom-in; }
 @media (min-width: 760px) { .detail-photo { aspect-ratio: 16 / 9; } }
 .detail-share-round { position: absolute; right: var(--sp-3); top: var(--sp-3); z-index: 5; }
+.detail-fav-btn {
+  position: absolute; right: var(--sp-3); top: calc(var(--sp-3) + 56px); z-index: 5;
+  width: 46px; height: 46px; flex-basis: 46px;
+}
+.detail-fav-btn svg { width: 22px; height: 22px; }
 .detail-counter {
   position: absolute; right: var(--sp-3); bottom: var(--sp-3);
   padding: 3px 11px; border-radius: var(--r-pill);
@@ -923,6 +942,7 @@ a { color: var(--blue-800); }
   transition: color .2s ease;
 }
 .nav-btn svg { width: 24px; height: 24px; flex: 0 0 auto; }
+.nav-btn > span { min-width: 0; max-width: 100%; text-align: center; line-height: 1.15; }
 .nav-btn::before {
   content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%) scaleX(0);
   width: 34px; height: 3.5px; border-radius: 0 0 4px 4px;
