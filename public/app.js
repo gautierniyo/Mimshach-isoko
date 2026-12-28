@@ -28,7 +28,7 @@ const I18N_PHRASES = [
   ["Aucun favori pour le moment. Appuie sur le cœur d'une annonce pour la garder ici.", "Nta kintu ukunda urabika. Kanda umutima w'itangazo kugira uribike hano.", "No favorites yet. Tap the heart on a listing to keep it here."],
   ["Ajouter aux favoris", "Gushira mu byo nkunda", "Add to favorites"],
   ["Retirer des favoris", "Gukura mu byo nkunda", "Remove from favorites"],
-  ["La marketplace pour tout le Burundi", "Isoko rya Burundi bwose", "The marketplace for all of Burundi"],
+  ["La marketplace pour tout le Burundi", "Isoko ryo mu Burundi bwose", "The marketplace for all of Burundi"],
   ["Achetez", "Gura", "Buy"],
   ["Vendez", "Gurisha", "Sell"],
   ["Évoluez", "Tera imbere", "Grow"],
@@ -1364,7 +1364,7 @@ function listingShareUrl(id) {
 
 function listingShareText(l) {
   const intro = currentLang === 'rn'
-    ? 'Raba kuri Mimshach Isoko, isoko rya Burundi bwose :'
+    ? 'Raba kuri Mimshach Isoko, isoko ryo mu Burundi bwose :'
     : currentLang === 'en'
       ? 'See it on Mimshach Isoko, the marketplace for all of Burundi:'
       : 'À voir sur Mimshach Isoko, la marketplace pour tout le Burundi :';
