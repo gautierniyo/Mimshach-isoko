@@ -19,7 +19,7 @@ if (['fr', 'rn', 'en'].indexOf(currentLang) === -1) currentLang = 'fr';
 const I18N_PHRASES = [
   // Navigation et accueil
   ["Accueil", "Ahabanza", "Home"],
-  ["Mes annonces", "Ivyatangajwe vyanje", "My listings"],
+  ["Mes annonces", "Ivyamamajwe iwanje", "My listings"],
   ["Vendre", "Kugurisha", "Sell"],
   ["Compte", "Konti", "Account"],
   ["Favoris", "Ivyo nkunda", "Favorites"],
@@ -188,16 +188,16 @@ const I18N_PHRASES = [
   ["Tu as reçu un message dans l'application avec le code de ton annonce. Tu peux aussi y envoyer ta référence de transaction à l'équipe.", "Wahawe ubutumwa mu porogaramu burimwo ikode y'itangazo ryawe. Ushobora kandi kurungikira itsinda inomero y'ubwishyu bwawe.", "You received a message in the app with your listing code. You can also send your transaction reference to the team there."],
   ["Déclarer mon paiement", "Menyesha ubwishyu bwanje", "Declare my payment"],
   ["Voir mon message", "Raba ubutumwa bwanje", "See my message"],
-  ["Voir mes annonces", "Raba ivyatangajwe vyanje", "See my listings"],
+  ["Voir mes annonces", "Raba ivyamamajwe iwanje", "See my listings"],
   ["Paye", "Ishura", "Pay"],
   ["par Lumicash au", "ukoresheje Lumicash kuri", "by Lumicash to"],
   ["avec le code", "ukoresheje ikode", "with code"],
   ["en référence.", "nk'inyemezabwishyu.", "as reference."],
   ["pour", "ku", "for"],
-  ["jours en ligne • Contact direct avec les acheteurs.", "iminsi ku rubuga • Uvugana n'abaguzi ubwawe.", "days online • Direct contact with buyers."],
+  ["jours en ligne • Contact direct avec les acheteurs.", "iminsi isigaye ku rubuga • Uvugana n'abaguzi ubwawe.", "days online • Direct contact with buyers."],
   // Mes annonces / statuts
   ["Connecte-toi pour voir tes annonces.", "Injira kugira urabe ivyatangajwe vyawe.", "Log in to see your listings."],
-  ["Mes messages avec l'équipe", "Ubutumwa bwanje n'itsinda", "My messages with the team"],
+  ["Mes messages avec l'équipe", "Ubutumwa bwanje n'umugwi w'isoko", "My messages with the team"],
   ["Tu n'as pas encore d'annonce.", "Nta tangazo uragira.", "You have no listing yet."],
   ["En attente de paiement", "Birindiriye ubwishyu", "Awaiting payment"],
   ["Paiement déclaré — en vérification", "Ubwishyu bwamenyeshejwe — buriko buragenzurwa", "Payment declared — being verified"],
